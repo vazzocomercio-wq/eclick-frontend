@@ -32,6 +32,27 @@ E dois botões grandes: **Separar pedidos** e **Conferir e expedir**.
 
 ---
 
+## 0) Nota fiscal (antes de tudo)
+
+A ordem do fluxo é: **emitir a NF-e → separar → conferir → imprimir a etiqueta**.
+Sem nota autorizada **a etiqueta não sai** (dá pra separar e conferir, mas na
+hora de imprimir o app avisa e não imprime).
+
+- **Mercado Livre:** a nota é emitida no **emissor do próprio ML**
+  (Vendas → Notas fiscais). O app lê a nota de lá sozinho e já imprime a
+  etiqueta com o **DANFE simplificado no rodapé** (uma etiqueta só por pedido).
+- **Shopee / outros marketplaces:** emita em **Fiscal → Fila** (lote ou um a um).
+- **Loja própria / B2B:** ainda sem emissão no app — a etiqueta sai sem trava.
+
+Na conferência, os **itens da nota têm de bater com o que foi separado**. Se não
+baterem, a etiqueta não sai e o app mostra o SKU e as quantidades (nota × separado).
+
+> Configuração em **Configurações do CD → Nota fiscal e etiqueta**. O **modo
+> teste** gera etiqueta simulada sem chamar o ML — use só para treinar e
+> **desligue antes de operar**.
+
+---
+
 ## 1) Separar pedidos (picking)
 
 1. Toque em **Separar pedidos**. Aparece a lista de pedidos da fila.
@@ -67,7 +88,12 @@ E dois botões grandes: **Separar pedidos** e **Conferir e expedir**.
      reclamação de "veio errado/faltando").
 6. Toque em **Fechar conferência**.
 7. Toque em **Imprimir etiqueta**. A etiqueta abre pra impressão
-   (Mercado Livre vem no formato do ML; loja/B2B vem em etiqueta simples).
+   (Mercado Livre vem na etiqueta 10×15 do ML **com o DANFE no rodapé**;
+   loja/B2B vem em etiqueta simples).
+   - Se aparecer **"Nota fiscal ainda não autorizada"**: emita a nota (ver
+     passo 0) e toque de novo.
+   - Se aparecer **"Itens da nota fiscal não batem"**: confira a caixa contra a
+     lista (SKU, nota × separado) antes de qualquer coisa.
 8. Cole a etiqueta, feche a caixa e despache. **Próximo pedido.**
 
 ---

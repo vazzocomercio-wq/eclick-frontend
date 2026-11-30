@@ -63,6 +63,16 @@ export interface FulfillmentSettings {
   default_warehouse_id: string | null
   enforce_roles: boolean
   default_sla_hours: number
+  /** chaves extras (jsonb) — fluxo fiscal da expedição */
+  settings?: FluxoFiscalSettings
+}
+
+/** Fluxo NF → etiqueta. Ausente = padrão (nota antes da etiqueta, emissor do ML). */
+export interface FluxoFiscalSettings {
+  test_mode?: boolean
+  nf_antes_da_etiqueta?: boolean
+  emissor_nf_ml?: 'mercadolivre' | 'eclick'
+  [k: string]: unknown
 }
 
 export type OperatorRole = 'picker' | 'packer' | 'supervisor' | 'admin'

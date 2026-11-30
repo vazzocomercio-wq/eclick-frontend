@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { X, Loader2, Check, RefreshCcw } from 'lucide-react'
-import { fulfillmentApi, type FulfillmentSettings, type Warehouse } from '../_lib/api'
+import { fulfillmentApi, type FulfillmentSettings, type FluxoFiscalSettings, type Warehouse } from '../_lib/api'
 
 const SOURCES: Array<{ key: string; label: string }> = [
   { key: 'marketplace', label: 'Marketplace (ML)' },
@@ -37,6 +37,11 @@ export function SettingsSheet({ warehouses, onClose }: { warehouses: Warehouse[]
     setSaved(false)
   }
 
+  const fiscal: FluxoFiscalSettings = s?.settings ?? {}
+  function patchFiscal(p: FluxoFiscalSettings) {
+    patch({ settings: { ...fiscal, ...p } })
+  }
+
   function toggleSource(key: string) {
     if (!s) return
     const has = s.auto_ingest_sources.includes(key)
@@ -57,6 +62,11 @@ export function SettingsSheet({ warehouses, onClose }: { warehouses: Warehouse[]
         photo_required_always: s.photo_required_always,
         photo_required_above_cents: s.photo_required_above_cents,
         default_sla_hours: s.default_sla_hours,
+        settings: {
+          test_mode: fiscal.test_mode === true,
+          nf_antes_da_etiqueta: fiscal.nf_antes_da_etiqueta !== false,
+          emissor_nf_ml: fiscal.emissor_nf_ml === 'eclick' ? 'eclick' : 'mercadolivre',
+        },
       })
       setSaved(true)
     } catch (e) {
@@ -115,6 +125,33 @@ export function SettingsSheet({ warehouses, onClose }: { warehouses: Warehouse[]
                   {recon && <p className="mt-1 text-center text-xs" style={{ color: '#a1a1aa' }}>{recon}</p>}
                 </>
               )}
+            </Section>
+
+            {/* Nota fiscal → etiqueta */}
+            <Section title="Nota fiscal e etiqueta" hint="A ordem do fluxo: emitir a NF-e → separar → conferir → imprimir a etiqueta.">
+              <Toggle label="Exigir NF-e autorizada antes da etiqueta" checked={fiscal.nf_antes_da_etiqueta !== false} onChange={(v) => patchFiscal({ nf_antes_da_etiqueta: v })} />
+              <p className="mb-2 text-xs" style={{ color: '#71717a' }}>
+                Sem nota autorizada a etiqueta não sai. Na conferência, os itens da nota têm de bater com o que foi separado.
+              </p>
+              <p className="mb-1 mt-2 text-xs" style={{ color: '#71717a' }}>Quem emite a NF-e dos pedidos do Mercado Livre</p>
+              <select value={fiscal.emissor_nf_ml === 'eclick' ? 'eclick' : 'mercadolivre'} onChange={(e) => patchFiscal({ emissor_nf_ml: e.target.value as 'mercadolivre' | 'eclick' })}
+                className="w-full rounded-xl px-3 py-2.5 text-sm outline-none" style={{ background: '#0c0c10', color: '#fafafa', border: '1px solid rgba(255,255,255,0.08)' }}>
+                <option value="mercadolivre">Emissor do Mercado Livre (o e-Click lê a nota de lá)</option>
+                <option value="eclick">Emissor do e-Click (Fiscal → Fila)</option>
+              </select>
+              {fiscal.emissor_nf_ml === 'eclick' && (
+                <p className="mt-2 text-xs" style={{ color: '#fcd34d' }}>
+                  Atenção: o e-Click ainda não envia a nota ao Mercado Livre. Desligue o emissor do ML na conta para não sair nota em dobro.
+                </p>
+              )}
+              <div className="mt-3 border-t pt-2" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
+                <Toggle label="Modo teste (etiqueta simulada)" checked={fiscal.test_mode === true} onChange={(v) => patchFiscal({ test_mode: v })} />
+                <p className="text-xs" style={{ color: fiscal.test_mode ? '#fcd34d' : '#71717a' }}>
+                  {fiscal.test_mode
+                    ? 'LIGADO: a conferência gera etiqueta de teste, não chama o Mercado Livre e não exige nota. Desligue antes de operar.'
+                    : 'Para treinar a equipe: a etiqueta sai simulada e nada é enviado ao Mercado Livre.'}
+                </p>
+              </div>
             </Section>
 
             {/* IA */}
