@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, RefreshCw, Clock, AlertTriangle, Ban, Radio, PackageSearch, PackageCheck, Truck, Inbox, Maximize2, Minimize2 } from 'lucide-react'
+import { ArrowLeft, RefreshCw, Clock, AlertTriangle, Ban, Radio, PackageSearch, PackageCheck, Truck, Inbox, Maximize2, Minimize2, Undo2, Play, XCircle } from 'lucide-react'
 import { createClient } from '@/lib/supabase'
 import { fulfillmentApi, type BoardData, type BoardCard, type BoardUrgency } from '../_lib/api'
 
@@ -100,11 +100,8 @@ export default function PainelPage() {
           {(c?.dueSoon ?? 0) > 0 && <div className="text-sm" style={{ color: '#fcd34d' }}>· {c?.dueSoon} vencendo em 2h</div>}
         </div>
       )}
-      {(c?.blocked ?? 0) > 0 && (
-        <div className="flex items-center gap-2 rounded-xl p-3 text-sm" style={{ background: 'rgba(245,158,11,0.10)', border: '1px solid #F59E0B44', color: '#fcd34d' }}>
-          <Ban size={16} /> {c?.blocked} pedido(s) bloqueado(s) — precisam de atenção
-        </div>
-      )}
+      {(data?.blocked.length ?? 0) > 0 && <BlockedPanel cards={data!.blocked} onDone={() => void load()} />}
+      {(data?.returnToShelf?.length ?? 0) > 0 && <ReturnToShelfPanel cards={data!.returnToShelf!} />}
 
       {/* Colunas (KDS) — scroll horizontal em telas estreitas */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -127,6 +124,85 @@ export default function PainelPage() {
 
       {data && <p className="text-center text-[11px]" style={{ color: '#3f3f46' }}>atualizado {new Date(data.generatedAt).toLocaleTimeString('pt-BR')}</p>}
     </div>
+  )
+}
+
+// ── Bloqueados: o supervisor retoma ou cancela (com motivo) ─────────────────
+function BlockedPanel({ cards, onDone }: { cards: BoardCard[]; onDone: () => void }) {
+  const [busy, setBusy] = useState<string | null>(null)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+
+  async function retomar(card: BoardCard) {
+    setBusy(card.id); setMsg(null)
+    try {
+      const r = await fulfillmentApi.unblockOrder(card.id)
+      const etapa = r.status === 'packing' ? 'conferência' : 'separação'
+      setMsg({ ok: true, text: `#${card.reference} voltou pra ${etapa}.` }); onDone()
+    } catch (e) { setMsg({ ok: false, text: (e as Error).message }) }
+    finally { setBusy(null) }
+  }
+  async function cancelar(card: BoardCard) {
+    const motivo = window.prompt(`Cancelar #${card.reference} no CD?\nEscreva o motivo (ex.: produto em falta, cliente desistiu):`)
+    if (motivo == null) return
+    if (motivo.trim().length < 3) { setMsg({ ok: false, text: 'Informe o motivo do cancelamento.' }); return }
+    setBusy(card.id); setMsg(null)
+    try {
+      const r = await fulfillmentApi.cancelOrder(card.id, motivo.trim())
+      setMsg({ ok: true, text: r.devolverPrateleira ? `#${card.reference} cancelado — devolva os itens já separados à prateleira.` : `#${card.reference} cancelado.` })
+      onDone()
+    } catch (e) { setMsg({ ok: false, text: (e as Error).message }) }
+    finally { setBusy(null) }
+  }
+
+  return (
+    <section className="rounded-2xl p-3" style={{ background: 'rgba(245,158,11,0.06)', border: '1px solid #F59E0B44' }}>
+      <h2 className="mb-2 flex items-center gap-2 text-sm font-bold" style={{ color: '#fcd34d' }}>
+        <Ban size={16} /> {cards.length} pedido(s) bloqueado(s) — decida: retomar ou cancelar
+      </h2>
+      {msg && <p className="mb-2 rounded-lg px-3 py-2 text-xs font-semibold" style={{ background: msg.ok ? 'rgba(74,222,80,0.10)' : 'rgba(239,68,68,0.10)', color: msg.ok ? '#4ADE50' : '#f87171' }}>{msg.text}</p>}
+      <div className="flex flex-col gap-2">
+        {cards.map((card) => (
+          <div key={card.id} className="flex flex-wrap items-center gap-2 rounded-xl p-3" style={{ background: '#0c0c10', border: '1px solid rgba(255,255,255,0.08)' }}>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <span className="font-bold">#{card.reference}</span>
+                <ChannelPill platform={card.platform} channel={card.channel} />
+              </div>
+              <div className="truncate text-xs" style={{ color: '#a1a1aa' }}>
+                {card.customerName || 'Cliente'} · {card.itemsCount} {card.itemsCount === 1 ? 'item' : 'itens'}
+              </div>
+              <div className="text-xs" style={{ color: '#fcd34d' }}>Motivo: {card.blockReason || 'não informado'}</div>
+            </div>
+            <button onClick={() => void retomar(card)} disabled={busy === card.id} className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold disabled:opacity-50" style={{ background: '#4ADE50', color: '#06210d' }}>
+              <Play size={14} /> Retomar
+            </button>
+            <button onClick={() => void cancelar(card)} disabled={busy === card.id} className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold disabled:opacity-50" style={{ background: 'rgba(239,68,68,0.14)', color: '#f87171', border: '1px solid rgba(239,68,68,0.3)' }}>
+              <XCircle size={14} /> Cancelar
+            </button>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+// ── Cancelados depois de separados: peça já saiu da prateleira ─────────────
+function ReturnToShelfPanel({ cards }: { cards: BoardCard[] }) {
+  return (
+    <section className="rounded-2xl p-3" style={{ background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.3)' }}>
+      <h2 className="mb-2 flex items-center gap-2 text-sm font-bold" style={{ color: '#f87171' }}>
+        <Undo2 size={16} /> Devolver à prateleira — cancelados depois de separados (48 h)
+      </h2>
+      <div className="flex flex-col gap-1.5">
+        {cards.map((card) => (
+          <div key={card.id} className="flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-xs" style={{ background: '#0c0c10' }}>
+            <span className="font-bold">#{card.reference}</span>
+            <ChannelPill platform={card.platform} channel={card.channel} />
+            <span style={{ color: '#a1a1aa' }}>{card.itemsCount} {card.itemsCount === 1 ? 'item' : 'itens'} · {card.blockReason}</span>
+          </div>
+        ))}
+      </div>
+    </section>
   )
 }
 

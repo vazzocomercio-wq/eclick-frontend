@@ -147,11 +147,15 @@ export interface BoardCard {
   logisticType: string | null
   customerName: string | null
   status: string
+  /** motivo do bloqueio / cancelamento */
+  blockReason?: string | null
 }
 export interface BoardData {
   lanes: { received: BoardCard[]; picking: BoardCard[]; packing: BoardCard[]; awaiting_pickup: BoardCard[] }
   blocked: BoardCard[]
-  counts: { received: number; picking: number; packing: number; awaiting_pickup: number; blocked: number; late: number; dueSoon: number }
+  /** cancelados depois de separados (48 h): itens a devolver à prateleira */
+  returnToShelf?: BoardCard[]
+  counts: { received: number; picking: number; packing: number; awaiting_pickup: number; blocked: number; returnToShelf?: number; late: number; dueSoon: number }
   generatedAt: string
 }
 
@@ -507,7 +511,15 @@ export const fulfillmentApi = {
   scanItem: (id: string, code: string) =>
     api<{ ok: boolean; matched: boolean; picked_qty: number; expected_qty: number; status: string }>(
       `/fulfillment/pick-tasks/${id}/scan-item`, { method: 'POST', body: JSON.stringify({ code }) }),
-  pickComplete: (id: string) => api<{ ok: boolean }>(`/fulfillment/pick-tasks/${id}/complete`, { method: 'POST' }),
+  /** Concluir item sem bipar — só supervisor, com motivo. */
+  pickComplete: (id: string, reason: string) =>
+    api<{ ok: boolean }>(`/fulfillment/pick-tasks/${id}/complete`, { method: 'POST', body: JSON.stringify({ reason }) }),
+  /** Supervisor: tira o pedido do bloqueio (volta pra etapa onde parou). */
+  unblockOrder: (foId: string, note?: string) =>
+    api<{ ok: boolean; status: string }>(`/fulfillment/orders/${foId}/unblock`, { method: 'POST', body: JSON.stringify({ note }) }),
+  /** Supervisor: cancela o pedido no CD, com motivo. */
+  cancelOrder: (foId: string, reason: string) =>
+    api<{ ok: boolean; devolverPrateleira: boolean }>(`/fulfillment/orders/${foId}/cancel`, { method: 'POST', body: JSON.stringify({ reason }) }),
   pickBlock: (id: string, reason: string) =>
     api<{ ok: boolean }>(`/fulfillment/pick-tasks/${id}/block`, { method: 'POST', body: JSON.stringify({ reason }) }),
 
