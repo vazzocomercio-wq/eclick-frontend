@@ -41,10 +41,13 @@ export default function FulfillmentHub() {
   useEffect(() => {
     (async () => {
       try {
-        const whs = await fulfillmentApi.warehouses()
+        // CD desativado some do seletor (e o celular que tinha escolhido ele volta pro ativo)
+        const whs = (await fulfillmentApi.warehouses()).filter((w) => w.is_active !== false)
         setWarehouses(whs)
         const saved = typeof window !== 'undefined' ? localStorage.getItem(WID_KEY) : null
         const chosen = saved && whs.some((w) => w.id === saved) ? saved : (whs[0]?.id ?? null)
+        // grava a escolha: as outras telas (painel, separar, conferir) leem daqui
+        if (chosen && chosen !== saved) localStorage.setItem(WID_KEY, chosen)
         setWid(chosen)
         await load(chosen)
       } catch (e) {
