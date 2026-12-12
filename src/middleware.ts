@@ -208,7 +208,9 @@ export const config = {
   // Mantê-las FORA do matcher faz o ISR/`revalidate` voltar a ser servido do
   // CDN — é o que reativa o cache (o early-return no corpo não basta, pois o
   // simples fato de a rota ser coberta pelo middleware já força no-store).
+  // fulfillment-manifest/sw: o Chrome busca o manifesto SEM cookie — se o
+  // middleware redireciona pro login, o app não instala (vira só atalho).
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|blog|auditoria-gratis|privacidade|termos|sitemap\\.xml|rss\\.xml|robots\\.txt|llms\\.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff2?|ttf|otf)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|blog|auditoria-gratis|privacidade|termos|sitemap\\.xml|rss\\.xml|robots\\.txt|llms\\.txt|fulfillment-manifest\\.webmanifest|fulfillment-sw\\.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff2?|ttf|otf)$).*)',
   ],
 }

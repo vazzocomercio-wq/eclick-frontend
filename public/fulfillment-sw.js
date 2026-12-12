@@ -7,14 +7,15 @@
  *  - Mutações (POST/PUT) NÃO são tocadas — a fila offline do app (outbox)
  *    cuida de reenviar quando a conexão volta.
  */
-const CACHE = 'eclick-fulfillment-v1'
+const CACHE = 'eclick-fulfillment-v2'
 const SHELL = [
   '/fulfillment',
   '/fulfillment/picking',
   '/fulfillment/packing',
   '/fulfillment-manifest.webmanifest',
   '/fulfillment-icon.svg',
-  '/logo.png',
+  '/fulfillment-icon-192.png',
+  '/fulfillment-icon-512.png',
 ]
 
 self.addEventListener('install', (event) => {
