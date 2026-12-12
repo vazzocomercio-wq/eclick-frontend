@@ -148,6 +148,10 @@ export interface BoardCard {
   urgency: BoardUrgency
   logisticType: string | null
   customerName: string | null
+  /** apelido do comprador no marketplace */
+  customerNickname?: string | null
+  /** itens do pedido (SKU, nome, qtd, foto de capa) */
+  items?: Array<{ sku: string; title: string | null; qty: number; image_url: string | null }>
   status: string
   /** motivo do bloqueio / cancelamento */
   blockReason?: string | null
