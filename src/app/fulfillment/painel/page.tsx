@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { ArrowLeft, RefreshCw, Clock, AlertTriangle, Ban, Radio, PackageSearch, PackageCheck, Truck, Inbox, Maximize2, Minimize2, Undo2, Play, XCircle } from 'lucide-react'
 import { createClient } from '@/lib/supabase'
 import { fulfillmentApi, type BoardData, type BoardCard, type BoardUrgency } from '../_lib/api'
+import { ProductThumb } from '../_components/ProductThumb'
 
 const WID_KEY = 'eclick_fulfillment_wid'
 
@@ -27,6 +28,7 @@ export default function PainelPage() {
   const [err, setErr] = useState<string | null>(null)
   const [live, setLive] = useState(false)
   const [tv, setTv] = useState(false)
+  const [aba, setAba] = useState<keyof BoardData['lanes']>('received') // celular: 1 raia por vez
   const [, setTick] = useState(0) // re-render p/ atualizar os contadores de tempo
   const wid = typeof window !== 'undefined' ? localStorage.getItem(WID_KEY) : null
   const debounce = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -103,19 +105,41 @@ export default function PainelPage() {
       {(data?.blocked.length ?? 0) > 0 && <BlockedPanel cards={data!.blocked} onDone={() => void load()} />}
       {(data?.returnToShelf?.length ?? 0) > 0 && <ReturnToShelfPanel cards={data!.returnToShelf!} />}
 
-      {/* Colunas (KDS) — scroll horizontal em telas estreitas */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Celular/tablet: abas (1 raia por vez, card compacto sem foto) */}
+      <div className="lg:hidden">
+        <div className="sticky top-0 z-10 -mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4 py-2 no-scrollbar" style={{ background: '#09090b' }}>
+          {LANES.map((lane) => {
+            const n = data?.lanes[lane.key].length ?? 0
+            const on = aba === lane.key
+            return (
+              <button key={lane.key} onClick={() => setAba(lane.key)}
+                className="flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-bold"
+                style={{ background: on ? `${lane.color}22` : '#18181b', color: on ? lane.color : '#a1a1aa', border: `1px solid ${on ? lane.color + '66' : 'transparent'}` }}>
+                {lane.icon} {lane.label}
+                <span className="rounded-full px-1.5 text-xs tabular-nums" style={{ background: on ? `${lane.color}33` : '#27272a' }}>{n}</span>
+              </button>
+            )
+          })}
+        </div>
+        <div className="flex flex-col gap-2">
+          {(data?.lanes[aba] ?? []).length === 0 && <p className="py-10 text-center text-sm" style={{ color: '#52525b' }}>Nada nesta etapa.</p>}
+          {(data?.lanes[aba] ?? []).map((card) => <PainelCard key={card.id} card={card} size="compact" />)}
+        </div>
+      </div>
+
+      {/* Computador: 4 colunas (KDS) com card médio e foto */}
+      <div className="hidden min-h-0 gap-3 lg:grid lg:grid-cols-4">
         {LANES.map((lane) => {
           const cards = data?.lanes[lane.key] ?? []
           return (
-            <div key={lane.key} className="flex flex-col rounded-2xl" style={{ background: '#0a0a0e', border: '1px solid rgba(255,255,255,0.06)' }}>
+            <div key={lane.key} className="flex min-w-0 flex-col rounded-2xl" style={{ background: '#0a0a0e', border: '1px solid rgba(255,255,255,0.06)' }}>
               <div className="flex items-center justify-between rounded-t-2xl px-3 py-2.5" style={{ background: '#111114', borderBottom: `2px solid ${lane.color}55` }}>
                 <span className="flex items-center gap-2 text-sm font-bold" style={{ color: lane.color }}>{lane.icon} {lane.label}</span>
                 <span className="rounded-full px-2 py-0.5 text-xs font-bold tabular-nums" style={{ background: `${lane.color}22`, color: lane.color }}>{cards.length}</span>
               </div>
-              <div className="flex max-h-[62dvh] flex-col gap-2 overflow-y-auto p-2 lg:max-h-[70dvh]">
+              <div className="flex max-h-[72dvh] flex-col gap-2 overflow-y-auto p-2">
                 {cards.length === 0 && <p className="px-2 py-6 text-center text-xs" style={{ color: '#3f3f46' }}>vazio</p>}
-                {cards.map((card) => <Card key={card.id} card={card} />)}
+                {cards.map((card) => <PainelCard key={card.id} card={card} size="medium" />)}
               </div>
             </div>
           )
@@ -229,14 +253,14 @@ function TvBoard({ data, live, onExit }: { data: BoardData | null; live: boolean
         {LANES.map((lane) => {
           const cards = data?.lanes[lane.key] ?? []
           return (
-            <div key={lane.key} className="flex min-h-0 flex-col rounded-2xl" style={{ background: '#0a0a0e', border: '1px solid rgba(255,255,255,0.06)' }}>
+            <div key={lane.key} className="flex min-h-0 min-w-0 flex-col rounded-2xl" style={{ background: '#0a0a0e', border: '1px solid rgba(255,255,255,0.06)' }}>
               <div className="flex items-center justify-between rounded-t-2xl px-4 py-3" style={{ background: '#111114', borderBottom: `3px solid ${lane.color}66` }}>
                 <span className="flex items-center gap-2 text-xl font-black" style={{ color: lane.color }}>{lane.icon} {lane.label}</span>
                 <span className="rounded-full px-3 py-1 text-xl font-black tabular-nums" style={{ background: `${lane.color}22`, color: lane.color }}>{cards.length}</span>
               </div>
               <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto p-3">
                 {cards.length === 0 && <p className="px-2 py-8 text-center text-base" style={{ color: '#3f3f46' }}>vazio</p>}
-                {cards.map((card) => <TvCard key={card.id} card={card} />)}
+                {cards.map((card) => <PainelCard key={card.id} card={card} size="tv" />)}
               </div>
             </div>
           )
@@ -246,40 +270,56 @@ function TvBoard({ data, live, onExit }: { data: BoardData | null; live: boolean
   )
 }
 
-function TvCard({ card }: { card: BoardCard }) {
-  const u = URGENCY[card.urgency]
-  return (
-    <div className="rounded-xl p-3.5" style={{ background: u.bg, border: `2px solid ${u.border}` }}>
-      <div className="flex items-center justify-between gap-2">
-        <span className="truncate text-2xl font-black">#{card.reference}</span>
-        <ChannelPill platform={card.platform} channel={card.channel} big />
-      </div>
-      <div className="mt-1 truncate text-base" style={{ color: '#a1a1aa' }}>{card.customerName || 'Cliente'} · {card.itemsCount} {card.itemsCount === 1 ? 'item' : 'itens'}</div>
-      <div className="mt-2 flex items-center gap-2 text-lg font-bold" style={{ color: u.text }}>
-        <Clock size={18} /> {fmtDeadline(card.deadline, card.urgency)}
-      </div>
-      {(card.companyName || card.accountLabel) && <div className="mt-1 truncate text-sm" style={{ color: '#52525b' }}>{card.companyName ?? card.accountLabel}</div>}
-    </div>
-  )
+// ── Card do pedido — 3 tamanhos: tv (monitor do CD), medium (PC), compact (celular, sem foto)
+type CardSize = 'tv' | 'medium' | 'compact'
+const SZ: Record<CardSize, { pad: string; ref: string; nome: string; apelido: string; sku: string; titulo: string; prazo: string; clock: number; foto: number; maxItens: number }> = {
+  tv:      { pad: 'p-3.5', ref: 'text-2xl', nome: 'text-lg',   apelido: 'text-sm', sku: 'text-base', titulo: 'text-sm', prazo: 'text-lg',  clock: 18, foto: 56, maxItens: 3 },
+  medium:  { pad: 'p-3',   ref: 'text-base', nome: 'text-sm',  apelido: 'text-xs', sku: 'text-xs',   titulo: 'text-xs', prazo: 'text-xs',  clock: 12, foto: 40, maxItens: 3 },
+  compact: { pad: 'p-3',   ref: 'text-base', nome: 'text-sm',  apelido: 'text-xs', sku: 'text-xs',   titulo: 'text-xs', prazo: 'text-xs',  clock: 12, foto: 0,  maxItens: 2 },
 }
 
-function Card({ card }: { card: BoardCard }) {
+function PainelCard({ card, size }: { card: BoardCard; size: CardSize }) {
   const u = URGENCY[card.urgency]
+  const z = SZ[size]
+  const itens = card.items ?? []
+  const resto = Math.max(0, (itens.length || card.itemsCount) - z.maxItens)
   return (
-    <div className="rounded-xl p-3" style={{ background: u.bg, border: `1px solid ${u.border}` }}>
-      <div className="flex items-center justify-between gap-2">
-        <span className="truncate font-bold">#{card.reference}</span>
-        <ChannelPill platform={card.platform} channel={card.channel} />
+    <div className={`min-w-0 rounded-xl ${z.pad}`} style={{ background: u.bg, border: `${size === 'tv' ? 2 : 1}px solid ${u.border}` }}>
+      {/* nº do pedido inteiro + canal */}
+      <div className="flex items-start justify-between gap-2">
+        <span className={`min-w-0 break-all font-black leading-tight tabular-nums ${z.ref}`}>#{card.reference}</span>
+        <ChannelPill platform={card.platform} channel={card.channel} big={size === 'tv'} />
       </div>
-      <div className="mt-0.5 truncate text-xs" style={{ color: '#a1a1aa' }}>
-        {card.customerName || 'Cliente'} · {card.itemsCount} {card.itemsCount === 1 ? 'item' : 'itens'}
+      {/* cliente + apelido */}
+      <div className="mt-1 min-w-0">
+        <div className={`truncate font-semibold ${z.nome}`} style={{ color: '#e4e4e7' }}>{card.customerName || 'Cliente'}</div>
+        {card.customerNickname && <div className={`truncate font-mono ${z.apelido}`} style={{ color: '#00E5FF' }}>@{card.customerNickname}</div>}
       </div>
-      <div className="mt-1.5 flex items-center justify-between">
-        <span className="flex items-center gap-1 text-xs font-semibold" style={{ color: u.text }}>
-          <Clock size={12} /> {fmtDeadline(card.deadline, card.urgency)}
+      {/* itens: SKU + nome (+ foto fora do celular) */}
+      {itens.length > 0 && (
+        <ul className="mt-2 flex flex-col gap-1.5">
+          {itens.slice(0, z.maxItens).map((it, i) => (
+            <li key={`${it.sku}-${i}`} className="flex min-w-0 items-center gap-2">
+              {z.foto > 0 && <ProductThumb url={it.image_url} alt={it.title ?? it.sku} size={z.foto} />}
+              <div className="min-w-0 flex-1">
+                <div className={`truncate font-mono font-bold ${z.sku}`} style={{ color: '#fafafa' }}>
+                  <span className="tabular-nums" style={{ color: '#00E5FF' }}>{it.qty}×</span> {it.sku}
+                </div>
+                {it.title && <div className={`line-clamp-2 leading-snug ${z.titulo}`} style={{ color: '#a1a1aa' }}>{it.title}</div>}
+              </div>
+            </li>
+          ))}
+          {resto > 0 && <li className={z.titulo} style={{ color: '#71717a' }}>+{resto} {resto === 1 ? 'produto' : 'produtos'}</li>}
+        </ul>
+      )}
+      {itens.length === 0 && <div className={`mt-1 ${z.titulo}`} style={{ color: '#71717a' }}>{card.itemsCount} {card.itemsCount === 1 ? 'item' : 'itens'}</div>}
+      {/* prazo + empresa */}
+      <div className="mt-2 flex min-w-0 items-center justify-between gap-2">
+        <span className={`flex shrink-0 items-center gap-1.5 font-bold ${z.prazo}`} style={{ color: u.text }}>
+          <Clock size={z.clock} /> {fmtDeadline(card.deadline, card.urgency)}
         </span>
         {(card.companyName || card.accountLabel) && (
-          <span className="truncate text-[10px]" style={{ color: '#52525b', maxWidth: '55%' }}>{card.companyName ?? card.accountLabel}</span>
+          <span className={`truncate ${size === 'tv' ? 'text-sm' : 'text-[10px]'}`} style={{ color: '#52525b' }}>{card.companyName ?? card.accountLabel}</span>
         )}
       </div>
     </div>
