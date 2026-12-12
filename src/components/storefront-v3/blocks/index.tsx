@@ -252,19 +252,80 @@ export function SocialIcon({ block }: { ctx: RenderCtx; block: SocialIconBlock }
 }
 
 /** Slide — usado pelo Slider client component. Aqui so renderiza preview SSR. */
-export function Slide({ block }: { ctx: RenderCtx; block: SlideBlock }) {
+export function Slide({ block, fill }: { ctx: RenderCtx; block: SlideBlock; fill?: boolean }) {
   const {
     imageUrl, headline, subheadline, ctaLabel, ctaHref, textColor, textAlign, overlayColor, overlayOpacity,
     titleColor, titleSizeRem, titleFontPair, subtitleColor, subtitleSizeRem, subtitleFontPair,
     buttonVariant, buttonColor, buttonTextColor, buttonSize, buttonFontPair,
+    imageUrlMobile, subheadlineMobile, textPositionMobile,
   } = block.settings
   const baseColor = textColor ?? '#fff'
   const ov = (overlayColor && (overlayOpacity ?? 0) > 0)
     ? { color: overlayColor, opacity: Math.min(1, Math.max(0, overlayOpacity ?? 0)) }
     : null
+  const imgStyle = { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' } as const
+
+  // Modo "fill" (banner full): o slide preenche a altura do carrossel, troca a
+  // imagem no celular (<picture>) e pode descer o texto pro rodapé no celular.
+  if (fill) {
+    const mobBottom = textPositionMobile === 'bottom-center'
+    // Classes escritas por extenso (o Tailwind só gera o que aparece literal no código).
+    const boxCls = mobBottom
+      ? (textAlign === 'center' ? 'justify-end items-center text-center md:justify-center'
+        : textAlign === 'right' ? 'justify-end items-center text-center md:justify-center md:items-end md:text-right'
+        : 'justify-end items-center text-center md:justify-center md:items-start md:text-left')
+      : (textAlign === 'center' ? 'justify-center items-center text-center'
+        : textAlign === 'right' ? 'justify-center items-end text-right'
+        : 'justify-center items-start text-left')
+    return (
+      <div style={{ position: 'relative', width: '100%', height: '100%', background: 'var(--c-surface)' }}>
+        {imageUrl && (
+          <picture>
+            {imageUrlMobile && <source media="(max-width: 767px)" srcSet={imageUrlMobile} />}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={imageUrl} alt={headline ?? ''} style={imgStyle} />
+          </picture>
+        )}
+        {ov && <div aria-hidden style={{ position: 'absolute', inset: 0, background: ov.color, opacity: ov.opacity, pointerEvents: 'none' }} />}
+        {/* md:px-20 = folga lateral pras setas do carrossel não ficarem em cima do texto */}
+        <div className={`container mx-auto relative h-full flex flex-col px-4 md:px-20 ${boxCls}`}
+          style={{ paddingTop: 40, paddingBottom: mobBottom ? 52 : 40, color: baseColor }}>
+          {headline && (
+            <h2 style={{
+              fontFamily: fieldFontFamily(titleFontPair, 'heading'), fontSize: fluidRem(clampRem(titleSizeRem, 2)),
+              color: titleColor || baseColor, lineHeight: 1.15, margin: 0, textShadow: '0 1px 4px rgba(0,0,0,0.4)',
+            }}>{headline}</h2>
+          )}
+          {subheadline && (
+            <p className={subheadlineMobile ? 'hidden md:block' : undefined} style={{
+              fontFamily: fieldFontFamily(subtitleFontPair, 'body'), fontSize: fluidRem(clampRem(subtitleSizeRem, 1)),
+              color: subtitleColor || baseColor, marginTop: 12, maxWidth: 560, textShadow: '0 1px 4px rgba(0,0,0,0.4)',
+            }}>{subheadline}</p>
+          )}
+          {subheadlineMobile && (
+            <p className="md:hidden" style={{
+              fontFamily: fieldFontFamily(subtitleFontPair, 'body'), fontSize: `${clampRem(subtitleSizeRem, 1)}rem`,
+              color: subtitleColor || baseColor, marginTop: 10, textShadow: '0 1px 4px rgba(0,0,0,0.4)',
+            }}>{subheadlineMobile}</p>
+          )}
+          {ctaLabel && (
+            <a href={ctaHref || '#'}
+              style={{
+                ...ctaButtonStyle(buttonVariant, buttonColor, buttonTextColor, buttonSize),
+                marginTop: 20,
+                fontFamily: buttonFontPair ? fieldFontFamily(buttonFontPair, 'heading') : 'inherit',
+              }}>
+              {ctaLabel}
+            </a>
+          )}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div style={{ position: 'relative', width: '100%', aspectRatio: '16 / 9', background: 'var(--c-surface)' }}>
-      {imageUrl && <img src={imageUrl} alt={headline ?? ''} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />}
+      {imageUrl && <img src={imageUrl} alt={headline ?? ''} style={imgStyle} />}
       {ov && <div aria-hidden style={{ position: 'absolute', inset: 0, background: ov.color, opacity: ov.opacity, pointerEvents: 'none' }} />}
       <div style={{ position: 'relative', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: 24, color: baseColor, textAlign: textAlign ?? 'left' }}>
         {headline && (

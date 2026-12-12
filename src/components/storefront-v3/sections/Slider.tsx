@@ -13,7 +13,7 @@
 
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { SliderSection } from '@/lib/storefront/v3/types'
 import type { RenderCtx } from '../RenderCtx'
 import { Slide as SlideBlockView } from '../blocks'
@@ -28,7 +28,9 @@ const HEIGHT_PRESET: Record<Exclude<SliderSection['settings']['height'], 'custom
 
 export function SliderSectionView({ ctx, section }: { ctx: RenderCtx; section: SliderSection }) {
   const slides = section.blocks.filter(b => b.type === 'slide')
-  const { autoplay, interval, showDots, showArrows, effect, height, customHeight } = section.settings
+  const { autoplay, interval, showDots, showArrows, effect, height, customHeight, fit } = section.settings
+  // 'fill' = banner full: o slide preenche a altura do carrossel (padrão segue 16:9).
+  const fill = fit === 'fill'
   const minH = height === 'custom'
     ? `${Math.max(80, Math.min(1200, customHeight ?? 420))}px`
     : HEIGHT_PRESET[height]
@@ -42,10 +44,24 @@ export function SliderSectionView({ ctx, section }: { ctx: RenderCtx; section: S
     return () => clearInterval(t)
   }, [autoplay, interval, total])
 
+  // Arrastar com o dedo (celular): troca de slide quando o gesto é mais horizontal que vertical.
+  const touchX = useRef<number | null>(null)
+  const touchY = useRef<number | null>(null)
+  const onTouchStart = (e: React.TouchEvent) => { touchX.current = e.touches[0].clientX; touchY.current = e.touches[0].clientY }
+  const onTouchEnd = (e: React.TouchEvent) => {
+    if (touchX.current == null || touchY.current == null || total <= 1) return
+    const dx = e.changedTouches[0].clientX - touchX.current
+    const dy = e.changedTouches[0].clientY - touchY.current
+    touchX.current = null; touchY.current = null
+    if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return
+    setActive(a => (a + (dx < 0 ? 1 : total - 1)) % total)
+  }
+
   if (total === 0) return null
 
   return (
-    <div data-bannerbody className="relative" style={{ minHeight: minH, overflow: 'hidden' }}>
+    <div data-bannerbody className="relative" style={{ minHeight: minH, overflow: 'hidden' }}
+      onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       {/* Slides */}
       {effect === 'fade'
         ? slides.map((s, i) => (
@@ -56,7 +72,7 @@ export function SliderSectionView({ ctx, section }: { ctx: RenderCtx; section: S
                 transition: 'opacity 600ms ease',
                 pointerEvents: i === active ? 'auto' : 'none',
               }}>
-              <SlideBlockView ctx={ctx} block={s as Parameters<typeof SlideBlockView>[0]['block']} />
+              <SlideBlockView ctx={ctx} fill={fill} block={s as Parameters<typeof SlideBlockView>[0]['block']} />
             </div>
           ))
         : (
@@ -65,10 +81,12 @@ export function SliderSectionView({ ctx, section }: { ctx: RenderCtx; section: S
             transform: `translateX(-${active * 100}%)`,
             transition: 'transform 500ms ease',
             height: '100%',
+            // No modo fill a trilha ocupa a altura do carrossel (senão o slide não tem em que se apoiar).
+            ...(fill ? { position: 'absolute' as const, inset: 0 } : {}),
           }}>
             {slides.map(s => (
-              <div key={s.id} style={{ flex: '0 0 100%' }}>
-                <SlideBlockView ctx={ctx} block={s as Parameters<typeof SlideBlockView>[0]['block']} />
+              <div key={s.id} style={{ flex: '0 0 100%', ...(fill ? { height: '100%' } : {}) }}>
+                <SlideBlockView ctx={ctx} fill={fill} block={s as Parameters<typeof SlideBlockView>[0]['block']} />
               </div>
             ))}
           </div>

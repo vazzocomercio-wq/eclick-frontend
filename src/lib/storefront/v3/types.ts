@@ -240,6 +240,12 @@ export type SocialIconBlock = BlockBase<'socialIcon', {
 
 export type SlideBlock = BlockBase<'slide', {
   imageUrl:     string
+  /** Imagem alternativa SÓ no celular (<768px). Vazio = usa a imagem principal. */
+  imageUrlMobile?: string
+  /** Subtítulo alternativo SÓ no celular (texto mais curto). Vazio = usa o subtítulo. */
+  subheadlineMobile?: string
+  /** Onde o texto fica no celular. Só vale com o carrossel em `fit='fill'`. */
+  textPositionMobile?: 'center' | 'bottom-center'
   headline?:    string
   subheadline?: string
   ctaLabel?:    string
@@ -377,6 +383,12 @@ export type SliderSection = SectionBase<'slider', {
   customHeight?: number
   /** Altura mínima em px SÓ no mobile (<768px). */
   heightMobile?: number
+  /**
+   * Como a imagem ocupa o slide. `ratio` (padrão, comportamento original) = slide
+   * sempre 16:9. `fill` = a imagem preenche a altura configurada (banner "full"),
+   * respeitando a altura do mobile e a imagem de celular de cada slide.
+   */
+  fit?: 'ratio' | 'fill'
 }>
 
 export type ImageBannerSection = SectionBase<'imageBanner', {
