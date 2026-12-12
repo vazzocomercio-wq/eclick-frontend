@@ -682,6 +682,20 @@ export default function Sidebar({ enabledModules = null, platformAdmin = false }
     })
   }
 
+  // Celular: o menu fica escondido e abre como gaveta pelo botão ☰ do Header
+  // (evento 'eclick:open-menu'). Fecha ao trocar de página ou com Esc.
+  const [mobileOpen, setMobileOpen] = useState(false)
+  useEffect(() => {
+    const abrir = () => setMobileOpen(true)
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setMobileOpen(false) }
+    window.addEventListener('eclick:open-menu', abrir)
+    window.addEventListener('keydown', esc)
+    return () => { window.removeEventListener('eclick:open-menu', abrir); window.removeEventListener('keydown', esc) }
+  }, [])
+  useEffect(() => { setMobileOpen(false) }, [pathname])
+  // Na gaveta do celular o menu sempre aparece expandido
+  const isCollapsed = collapsed && !mobileOpen
+
   const toggleSection = (key: string) => {
     setOpenSections(prev => ({ ...prev, [key]: !prev[key] }))
   }
@@ -761,10 +775,18 @@ export default function Sidebar({ enabledModules = null, platformAdmin = false }
   const sections = platformAdmin ? [...visible, ADMIN_SECTION] : visible
 
   return (
+    <>
+    {/* Celular: fundo escuro atrás do menu aberto — toque fecha */}
+    {mobileOpen && (
+      <div className="fixed inset-0 z-40 md:hidden" style={{ background: 'rgba(0,0,0,0.6)' }}
+        onClick={() => setMobileOpen(false)} aria-hidden />
+    )}
     <aside
-      className="hidden md:flex flex-col h-screen shrink-0 overflow-hidden"
+      className={mobileOpen
+        ? 'fixed inset-y-0 left-0 z-50 flex flex-col h-[100dvh] overflow-hidden md:static md:z-auto md:h-screen md:shrink-0'
+        : 'hidden md:flex flex-col h-screen shrink-0 overflow-hidden'}
       style={{
-        width: collapsed ? 56 : 236,
+        width: isCollapsed ? 56 : (mobileOpen ? 'min(85vw, 300px)' : 236),
         background: 'var(--surface)',
         borderRight: '1px solid var(--border)',
         color: 'var(--text-muted)',
@@ -776,12 +798,12 @@ export default function Sidebar({ enabledModules = null, platformAdmin = false }
         className="flex items-center shrink-0"
         style={{
           borderBottom: '1px solid var(--border)',
-          padding: collapsed ? '14px 0' : '14px 12px',
-          justifyContent: collapsed ? 'center' : 'space-between',
+          padding: isCollapsed ? '14px 0' : '14px 12px',
+          justifyContent: isCollapsed ? 'center' : 'space-between',
           minHeight: 60,
         }}
       >
-        {collapsed ? (
+        {isCollapsed ? (
           <button onClick={toggleCollapsed} title={t('misc.expandMenu')}
             className="flex items-center justify-center w-10 h-10 rounded-xl transition-colors"
             style={{ background: 'transparent' }}
@@ -820,7 +842,7 @@ export default function Sidebar({ enabledModules = null, platformAdmin = false }
       </div>
 
       {/* Navigation — expanded */}
-      {!collapsed && (
+      {!isCollapsed && (
         <nav className="flex-1 px-2 py-2 overflow-y-auto no-scrollbar">
           {sections.map((section, i) => (
             <SidebarSection
@@ -835,8 +857,8 @@ export default function Sidebar({ enabledModules = null, platformAdmin = false }
         </nav>
       )}
 
-      {/* Navigation — collapsed (icons only) */}
-      {collapsed && (
+      {/* Navigation — isCollapsed (icons only) */}
+      {isCollapsed && (
         <nav className="flex-1 py-2 overflow-y-auto no-scrollbar flex flex-col items-center gap-0.5">
           {sections.map((section, si) => (
             <div key={section.key} className="w-full flex flex-col items-center">
@@ -872,5 +894,6 @@ export default function Sidebar({ enabledModules = null, platformAdmin = false }
         </nav>
       )}
     </aside>
+    </>
   )
 }

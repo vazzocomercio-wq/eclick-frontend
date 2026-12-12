@@ -48,7 +48,7 @@ export default function Header({ email, name }: HeaderProps) {
 
   return (
     <header
-      className="h-[52px] flex items-center justify-between px-5 shrink-0"
+      className="h-[52px] flex items-center justify-between px-3 md:px-5 shrink-0"
       style={{
         background: 'var(--background)',
         borderBottom: '1px solid var(--border)',
@@ -57,6 +57,13 @@ export default function Header({ email, name }: HeaderProps) {
     >
       {/* Left — page title + breadcrumb */}
       <div className="flex items-center gap-2">
+        {/* Celular: abre o menu de módulos (gaveta do Sidebar) */}
+        <button type="button" className="md:hidden -ml-2 flex h-9 w-9 items-center justify-center rounded-md hover:bg-white/5"
+          onClick={() => window.dispatchEvent(new Event('eclick:open-menu'))} aria-label="Abrir menu" style={{ color: 'var(--text)' }}>
+          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
         <h1 className="text-[13px] font-semibold" style={{ color: 'var(--text)' }}>{pageTitle}</h1>
         <span
           className="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full"
