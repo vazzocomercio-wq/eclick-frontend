@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { ArrowLeft, Check, AlertTriangle, Ban, ChevronRight, PackageSearch } from 'lucide-react'
 import { Scanner } from '../_components/Scanner'
 import { CameraCapture } from '../_components/CameraCapture'
+import { ProductThumb } from '../_components/ProductThumb'
 import { fulfillmentApi, ApiError, type PickTask } from '../_lib/api'
 import { sendOrQueue } from '../_lib/offline'
 import { feedbackOk, feedbackError, feedbackDone } from '../_lib/feedback'
@@ -233,9 +234,14 @@ function PickSession({ group, onExit, onChange }: { group: OrderGroup; onExit: (
               <span className="text-xs font-semibold" style={{ color: '#71717a' }}>ITEM {idx + 1} DE {tasks.length}</span>
               <span className="text-sm font-bold tabular-nums" style={{ color: '#00E5FF' }}>{current.picked_qty}/{current.expected_qty}</span>
             </div>
-            <div className="font-mono text-2xl font-bold tracking-wide">{current.sku}</div>
-            {current.title && <div className="mt-1 text-sm" style={{ color: '#a1a1aa' }}>{current.title}</div>}
-            {current.expected_barcode && <div className="mt-2 text-xs" style={{ color: '#52525b' }}>EAN {current.expected_barcode}</div>}
+            <div className="flex items-start gap-3">
+              <ProductThumb key={current.id} url={current.image_url} alt={current.title ?? current.sku} />
+              <div className="min-w-0 flex-1">
+                <div className="break-all font-mono text-2xl font-bold tracking-wide">{current.sku}</div>
+                {current.title && <div className="mt-1 text-sm" style={{ color: '#a1a1aa' }}>{current.title}</div>}
+                {current.expected_barcode && <div className="mt-2 text-xs" style={{ color: '#52525b' }}>EAN {current.expected_barcode}</div>}
+              </div>
+            </div>
 
             {/* Endereço de coleta (onde pegar) + capture-on-pick */}
             <div className="mt-3 flex items-center justify-between rounded-xl px-3 py-2"

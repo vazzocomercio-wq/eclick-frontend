@@ -94,6 +94,8 @@ export interface PickTask {
   sla_deadline: string | null
   location_code?: string | null
   location_seq?: number | null
+  /** foto de capa do produto (1ª imagem do cadastro), pra identificação visual */
+  image_url?: string | null
   order?: { reference?: string | null; channel?: string | null; customer?: { name?: string }; accountLabel?: string | null; platform?: string | null; companyName?: string | null; pick_profile?: PickProfile | null } | null
 }
 
