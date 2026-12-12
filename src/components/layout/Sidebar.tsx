@@ -825,7 +825,8 @@ export default function Sidebar({ enabledModules = null, platformAdmin = false }
                 style={{ width: 160, cursor: 'pointer' }}
               />
             </Link>
-            <button
+            {/* Recolher só faz sentido no computador — na gaveta do celular some */}
+            {!mobileOpen && <button
               onClick={toggleCollapsed}
               className="flex items-center justify-center w-7 h-7 rounded-md transition-colors"
               style={{ color: '#71717a', flexShrink: 0 }}
@@ -836,7 +837,7 @@ export default function Sidebar({ enabledModules = null, platformAdmin = false }
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M11 19l-7-7 7-7M19 19l-7-7 7-7" />
               </svg>
-            </button>
+            </button>}
           </>
         )}
       </div>
