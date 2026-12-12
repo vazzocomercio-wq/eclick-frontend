@@ -65,8 +65,8 @@ export default function FulfillmentHub() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex items-center justify-between pt-2">
-        <div>
+      <header className="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight">Separação</h1>
           <p className="text-sm" style={{ color: '#71717a' }}>Centro de distribuição</p>
         </div>

@@ -99,14 +99,14 @@ export default function PickingPage() {
                 className="flex w-full items-center gap-3 rounded-2xl p-4 text-left active:scale-[0.99] transition-transform"
                 style={{ background: '#0c0c10', border: `1px solid ${late ? '#EF444455' : 'rgba(255,255,255,0.08)'}` }}
               >
-                <div className="flex-1">
-                  <div className="flex items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="font-bold">#{g.reference}</span>
                     <ChannelPill platform={g.platform} channel={g.channel} label={g.accountLabel} />
                     <ProfilePill profile={g.profile} />
                     {late && <span className="rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: '#EF444422', color: '#f87171' }}>ATRASADO</span>}
                   </div>
-                  <div className="text-sm" style={{ color: '#a1a1aa' }}>{g.customer || 'Cliente'} · {total} {total === 1 ? 'item' : 'itens'}{g.company ? ` · ${g.company}` : ''}</div>
+                  <div className="mt-0.5 truncate text-sm" style={{ color: '#a1a1aa' }}>{g.customer || 'Cliente'} · {total} {total === 1 ? 'item' : 'itens'}{g.company ? ` · ${g.company}` : ''}</div>
                   <ul className="mt-1.5 flex flex-col gap-0.5">
                     {g.tasks.slice(0, 3).map((t) => (
                       <li key={t.id} className="truncate text-xs">
@@ -121,8 +121,8 @@ export default function PickingPage() {
                     {g.tasks.length > 3 && <li className="text-xs" style={{ color: '#52525b' }}>+{g.tasks.length - 3} produto(s)</li>}
                   </ul>
                 </div>
-                <div className="text-sm font-semibold tabular-nums" style={{ color: done === total ? '#4ADE50' : '#71717a' }}>{done}/{total}</div>
-                <ChevronRight size={18} color="#52525b" />
+                <div className="shrink-0 text-sm font-semibold tabular-nums" style={{ color: done === total ? '#4ADE50' : '#71717a' }}>{done}/{total}</div>
+                <ChevronRight size={18} color="#52525b" className="shrink-0" />
               </button>
             </li>
           )

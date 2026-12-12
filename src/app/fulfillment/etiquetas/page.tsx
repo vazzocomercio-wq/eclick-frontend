@@ -308,11 +308,12 @@ function EnvioCard({ envio: e, marcado, estado, bloqueado, onToggle, onImprimir 
           <button
             onClick={onImprimir}
             disabled={bloqueado}
-            className="flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold disabled:opacity-40"
+            aria-label={jaImpresso ? 'Reimprimir' : 'Imprimir'} title={jaImpresso ? 'Reimprimir' : 'Imprimir'}
+            className="flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold disabled:opacity-40"
             style={{ background: jaImpresso ? '#18181b' : '#00E5FF1a', color: '#00E5FF', border: '1px solid #00E5FF44' }}
           >
             {estado && (estado.fase === 'baixando' || estado.fase === 'imprimindo') ? <Loader2 size={16} className="animate-spin" /> : <Printer size={16} />}
-            {jaImpresso ? 'Reimprimir' : 'Imprimir'}
+            <span className="hidden sm:inline">{jaImpresso ? 'Reimprimir' : 'Imprimir'}</span>
           </button>
         )}
       </div>

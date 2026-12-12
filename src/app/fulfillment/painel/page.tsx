@@ -252,7 +252,7 @@ function TvCard({ card }: { card: BoardCard }) {
     <div className="rounded-xl p-3.5" style={{ background: u.bg, border: `2px solid ${u.border}` }}>
       <div className="flex items-center justify-between gap-2">
         <span className="truncate text-2xl font-black">#{card.reference}</span>
-        <ChannelPill platform={card.platform} channel={card.channel} />
+        <ChannelPill platform={card.platform} channel={card.channel} big />
       </div>
       <div className="mt-1 truncate text-base" style={{ color: '#a1a1aa' }}>{card.customerName || 'Cliente'} · {card.itemsCount} {card.itemsCount === 1 ? 'item' : 'itens'}</div>
       <div className="mt-2 flex items-center gap-2 text-lg font-bold" style={{ color: u.text }}>
@@ -286,10 +286,12 @@ function Card({ card }: { card: BoardCard }) {
   )
 }
 
-function ChannelPill({ platform, channel }: { platform: string | null; channel: string | null }) {
+const CANAL: Record<string, string> = { mercadolivre: 'ML', shopee: 'Shopee', tiktok: 'TikTok', amazon: 'Amazon', magalu: 'Magalu', loja: 'Loja', storefront: 'Loja', b2b: 'B2B' }
+
+function ChannelPill({ platform, channel, big = false }: { platform: string | null; channel: string | null; big?: boolean }) {
   const p = platform ?? channel ?? '—'
-  const color = p === 'mercadolivre' ? '#FFE600' : p === 'loja' ? '#00E5FF' : p === 'b2b' ? '#4ADE50' : '#a1a1aa'
-  return <span className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: `${color}1a`, color }}>{p}</span>
+  const color = p === 'mercadolivre' ? '#FFE600' : p === 'shopee' ? '#FF7A45' : p === 'loja' || p === 'storefront' ? '#00E5FF' : p === 'b2b' ? '#4ADE50' : '#a1a1aa'
+  return <span className={`shrink-0 rounded-full font-semibold ${big ? 'px-3 py-1 text-sm' : 'px-2 py-0.5 text-[10px]'}`} style={{ background: `${color}1a`, color }}>{CANAL[p] ?? p}</span>
 }
 
 function fmtDeadline(iso: string | null, urgency: BoardUrgency): string {

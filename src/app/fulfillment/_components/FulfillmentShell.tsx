@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { WifiOff, CloudUpload } from 'lucide-react'
 import { flushOutbox, outboxCount } from '../_lib/offline'
 
@@ -9,7 +10,13 @@ import { flushOutbox, outboxCount } from '../_lib/offline'
  * worker (offline-first), mostra indicador quando cai a conexão e sincroniza
  * a fila offline (outbox) ao reconectar.
  */
+const WIDE = ['/fulfillment/painel', '/fulfillment/coleta', '/fulfillment/fiscal']
+
 export function FulfillmentShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname() ?? ''
+  // Telas de supervisão (monitor/TV) usam a largura toda; as do operador
+  // ficam numa coluna confortável (celular cheio, PC/tablet até ~640 px).
+  const larga = WIDE.some((p) => pathname.startsWith(p))
   const [online, setOnline] = useState(true)
   const [queued, setQueued] = useState(0)
 
@@ -50,7 +57,7 @@ export function FulfillmentShell({ children }: { children: React.ReactNode }) {
           <CloudUpload size={16} /> Sincronizando {queued} {queued === 1 ? 'ação' : 'ações'} da fila…
         </div>
       )}
-      <div className="mx-auto w-full max-w-md px-4 pb-24 pt-4">{children}</div>
+      <div className={`mx-auto w-full px-4 pb-24 pt-4 ${larga ? 'max-w-[1920px] lg:px-6' : 'max-w-md sm:max-w-xl'}`}>{children}</div>
     </div>
   )
 }
