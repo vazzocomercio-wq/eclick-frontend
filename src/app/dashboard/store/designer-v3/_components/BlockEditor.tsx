@@ -229,6 +229,18 @@ export function BlockEditor({ block, onChange }: Props) {
             <ImageUploadField value={block.settings.imageUrl} onChange={v => setSettings({ imageUrl: v })}
               previewMaxWidth={240} downscaleMaxWidth={1920} />
           </Field>
+          <Field label="📱 Imagem no celular (opcional)" hint="Vale com o carrossel em 'Preencher a altura'. Vazio = usa a imagem acima.">
+            <ImageUploadField value={block.settings.imageUrlMobile ?? ''} onChange={v => setSettings({ imageUrlMobile: v || undefined })}
+              previewMaxWidth={140} downscaleMaxWidth={1080} />
+          </Field>
+          <Field label="📱 Subtítulo no celular (opcional)" hint="Texto mais curto só pro celular.">
+            <Input value={block.settings.subheadlineMobile ?? ''} onChange={v => setSettings({ subheadlineMobile: v || undefined })} />
+          </Field>
+          <Field label="📱 Posição do texto no celular">
+            <Select value={block.settings.textPositionMobile ?? 'center'}
+              options={[['center','Igual ao desktop'],['bottom-center','Embaixo, centralizado']]}
+              onChange={v => setSettings({ textPositionMobile: v as 'center' | 'bottom-center' })} />
+          </Field>
           <Field label="Título"><Input value={block.settings.headline ?? ''} onChange={v => setSettings({ headline: v || undefined })} /></Field>
           <Field label="Cor do título"><Input value={block.settings.titleColor ?? ''} onChange={v => setSettings({ titleColor: v || undefined })} placeholder="herda do texto" /></Field>
           <Field label="Tamanho do título (rem)"><NumberInput value={block.settings.titleSizeRem ?? 2} onChange={v => setSettings({ titleSizeRem: v })} min={0.6} max={8} step={0.05} /></Field>

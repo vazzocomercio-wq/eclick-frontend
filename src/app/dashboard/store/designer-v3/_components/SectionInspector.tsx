@@ -567,6 +567,11 @@ function SettingsEditor({ section, onChange, setSettings }: {
               options={[['fade','Fade'],['slide','Slide'],['coverflow','Coverflow']]}
               onChange={v => setSettings({ effect: v as 'fade' | 'slide' | 'coverflow' })} />
           </Field>
+          <Field label="Ajuste da imagem" hint="Banner full: a imagem preenche a altura escolhida e usa a imagem de celular de cada slide.">
+            <Select value={s.settings.fit ?? 'ratio'}
+              options={[['ratio','Proporção 16:9 (padrão)'],['fill','Preencher a altura (banner full)']]}
+              onChange={v => setSettings({ fit: v as 'ratio' | 'fill' })} />
+          </Field>
           <Field label="Altura">
             <Select value={s.settings.height}
               options={[['auto','Automática'],['sm','Pequena'],['md','Média'],['lg','Grande'],['fullscreen','Tela cheia'],['custom','Personalizada (slider)']]}
