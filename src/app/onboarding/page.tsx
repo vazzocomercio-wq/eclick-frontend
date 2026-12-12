@@ -208,8 +208,8 @@ export default function OnboardingPage() {
       return
     }
 
-    router.push('/dashboard')
-    router.refresh()
+    // Carregamento completo: evita a corrida push+refresh (tela preta).
+    window.location.assign('/dashboard')
   }
 
   const canProceedStep1 = storeName.trim().length >= 2

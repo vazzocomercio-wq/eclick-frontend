@@ -1,7 +1,7 @@
 'use client'
 
 import { Suspense, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { createClient } from '@/lib/supabase'
@@ -35,7 +35,6 @@ function GoogleIcon() {
 
 function LoginContent() {
   const t = useTranslations('auth')
-  const router = useRouter()
   const searchParams = useSearchParams()
   const urlError = searchParams.get('error')
 
@@ -60,8 +59,9 @@ function LoginContent() {
       return
     }
 
-    router.push('/dashboard')
-    router.refresh()
+    // Carregamento completo (não router.push + refresh): as duas navegações
+    // competiam e a 1ª podia ser abandonada → tela preta no 1º login.
+    window.location.assign('/dashboard')
   }
 
   async function handleGoogleLogin() {
