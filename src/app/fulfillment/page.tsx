@@ -70,7 +70,7 @@ export default function FulfillmentHub() {
           <h1 className="text-2xl font-bold tracking-tight">Separação</h1>
           <p className="text-sm" style={{ color: '#71717a' }}>Centro de distribuição</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* F2b-6 — fila fiscal: pedidos aguardando NF-e */}
           <Link href="/fulfillment/fiscal" className="rounded-xl p-3" style={{ background: '#18181b' }} aria-label="Notas fiscais">
             <FileText size={18} color="#00E5FF" />
