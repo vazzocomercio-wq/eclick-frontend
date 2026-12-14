@@ -93,6 +93,8 @@ export interface SaidaPacote {
   tracking: string | null; labelPrintedAt: string | null; shipmentId: string | null
   /** códigos que identificam o pacote na leitura (pedido, envio, rastreio) */
   codes: string[]
+  /** pedidos dentro deste pacote (carrinho do ML: vários pedidos, 1 etiqueta) */
+  foIds?: string[]
 }
 export interface Romaneio {
   id: string; created_at: string; created_by: string | null; destino: string | null; notes: string | null
@@ -552,7 +554,7 @@ export const fulfillmentApi = {
   /** Confirmar separação: marca/desmarca itens como "já no carrinho" */
   // Saída / expedição (conferência de pacotes + romaneio)
   saida: (wid?: string) => api<{ pacotes: SaidaPacote[]; total: number; generatedAt: string }>(`/fulfillment/saida${wid ? `?warehouse_id=${wid}` : ''}`),
-  confirmarSaida: (body: { foIds: string[]; expected?: number; destino?: string | null; notes?: string | null }) =>
+  confirmarSaida: (body: { foIds: string[]; pacotes?: number; expected?: number; destino?: string | null; notes?: string | null }) =>
     api<{ ok: boolean; romaneioId: string | null; createdAt: string; pacotes: number; ignorados: number }>('/fulfillment/saida/confirmar', { method: 'POST', body: JSON.stringify(body) }),
   romaneios: (limit = 20) => api<Romaneio[]>(`/fulfillment/saida/romaneios?limit=${limit}`),
   stageTasks: (taskIds: string[], staged = true) =>
