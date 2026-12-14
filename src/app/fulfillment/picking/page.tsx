@@ -41,6 +41,8 @@ export default function PickingPage() {
   const [groups, setGroups] = useState<OrderGroup[]>([])
   const [loading, setLoading] = useState(true)
   const [activeFo, setActiveFo] = useState<string | null>(null)
+  // padrão: só o que despacha HOJE (inclui atrasados); o resto fica a um toque
+  const [janela, setJanela] = useState<'hoje' | 'proximos' | 'todos'>('hoje')
   const [err, setErr] = useState<string | null>(null)
 
   const wid = typeof window !== 'undefined' ? localStorage.getItem(WID_KEY) : null
@@ -105,22 +107,32 @@ export default function PickingPage() {
 
       {groups.length > 0 && (() => {
         const n = groups.filter((g) => ehHoje(prazoDo(g))).length
+        const Aba = ({ id, rotulo, valor, cor }: { id: 'hoje' | 'proximos' | 'todos'; rotulo: string; valor: number; cor: string }) => {
+          const on = janela === id
+          return (
+            <button onClick={() => setJanela(id)} aria-pressed={on}
+              className="min-h-11 rounded-xl p-3 text-left transition"
+              style={{ background: on ? `${cor}1f` : '#0c0c10', border: `${on ? 2 : 1}px solid ${on ? cor : 'rgba(255,255,255,0.08)'}` }}>
+              <div className="text-xs font-semibold" style={{ color: on ? cor : '#a1a1aa' }}>{rotulo}</div>
+              <div className="text-2xl font-black tabular-nums">{valor}</div>
+            </button>
+          )
+        }
         return (
-          <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-xl p-3" style={{ background: '#00E5FF14', border: '1px solid #00E5FF55' }}>
-              <div className="text-xs font-semibold" style={{ color: '#00E5FF' }}>Despachar hoje</div>
-              <div className="text-2xl font-black tabular-nums">{n}</div>
-            </div>
-            <div className="rounded-xl p-3" style={{ background: '#0c0c10', border: '1px solid rgba(255,255,255,0.08)' }}>
-              <div className="text-xs font-semibold" style={{ color: '#a1a1aa' }}>Próximos dias</div>
-              <div className="text-2xl font-black tabular-nums">{groups.length - n}</div>
-            </div>
+          <div className="grid grid-cols-3 gap-2">
+            <Aba id="hoje" rotulo="Despachar hoje" valor={n} cor="#00E5FF" />
+            <Aba id="proximos" rotulo="Próximos dias" valor={groups.length - n} cor="#a1a1aa" />
+            <Aba id="todos" rotulo="Todos" valor={groups.length} cor="#a1a1aa" />
           </div>
         )
       })()}
 
+      {groups.length > 0 && janela === 'hoje' && !groups.some((g) => ehHoje(prazoDo(g))) && (
+        <div className="py-8 text-center text-sm" style={{ color: '#a1a1aa' }}>Nada para despachar hoje. 🎉 Veja “Próximos dias” para adiantar.</div>
+      )}
+
       <ul className="flex flex-col gap-2">
-        {[...groups].sort((a, b) => (prazoDo(a) ?? '9999').localeCompare(prazoDo(b) ?? '9999')).map((g, gi, arr) => {
+        {[...groups].filter((g) => janela === 'todos' || (janela === 'hoje') === ehHoje(prazoDo(g))).sort((a, b) => (prazoDo(a) ?? '9999').localeCompare(prazoDo(b) ?? '9999')).map((g, gi, arr) => {
           const hoje = ehHoje(prazoDo(g))
           const divisor = gi === 0 || ehHoje(prazoDo(arr[gi - 1])) !== hoje
           const total = g.tasks.length
