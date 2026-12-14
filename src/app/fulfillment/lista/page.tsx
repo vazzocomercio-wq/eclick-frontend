@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Printer, Package } from 'lucide-react'
-import { fulfillmentApi, type PickTask } from '../_lib/api'
+import { fulfillmentApi, type PickTask, type KitComponente } from '../_lib/api'
 import { thumbUrl } from '../_components/ProductThumb'
 
 /**
@@ -76,11 +76,11 @@ export default function ListaSeparacaoPage() {
   const selecionados = pedidos.filter((p) => !fora.has(p.foId))
 
   const produtos = useMemo(() => {
-    const map = new Map<string, { sku: string; title: string | null; img: string | null; loc: string | null; seq: number; total: number; pedidos: Array<{ ref: string; qty: number }> }>()
+    const map = new Map<string, { sku: string; title: string | null; img: string | null; loc: string | null; seq: number; total: number; pedidos: Array<{ ref: string; qty: number }>; comps: KitComponente[] | null }>()
     for (const p of selecionados) for (const t of p.tasks) {
       const falta = Math.max(0, t.expected_qty - (t.picked_qty ?? 0))
       if (!falta) continue
-      const g = map.get(t.sku) ?? { sku: t.sku, title: t.title, img: t.image_url ?? null, loc: t.location_code ?? null, seq: t.location_seq ?? Infinity, total: 0, pedidos: [] }
+      const g = map.get(t.sku) ?? { sku: t.sku, title: t.title, img: t.image_url ?? null, loc: t.location_code ?? null, seq: t.location_seq ?? Infinity, total: 0, pedidos: [], comps: t.components ?? null }
       g.total += falta
       g.pedidos.push({ ref: p.ref, qty: falta })
       map.set(t.sku, g)
@@ -169,16 +169,30 @@ export default function ListaSeparacaoPage() {
                   <table className="w-full text-sm">
                     <tbody>
                       {p.tasks.map((t) => (
-                        <tr key={t.id} className="border-b border-zinc-200 last:border-0">
+                        <Fragment key={t.id}>
+                        <tr className={`${t.components?.length ? '' : 'border-b border-zinc-200 last:border-0'}`}>
                           <td className="w-[58px] p-1.5"><Foto url={t.image_url} /></td>
                           <td className="w-[90px] px-1 font-mono text-xs font-bold">{t.location_code ?? '—'}</td>
                           <td className="px-1 py-1.5">
-                            <div className="font-mono text-sm font-bold">{t.sku}</div>
+                            <div className="font-mono text-sm font-bold">{t.sku}{t.components?.length ? <span className="ml-1.5 rounded bg-black px-1 font-sans text-[10px] font-bold text-white">KIT · {t.components.reduce((s, c) => s + c.qty, 0)} peças</span> : null}</div>
                             <div className="text-xs leading-snug text-zinc-700">{t.title}</div>
                           </td>
                           <td className="w-[56px] px-1 text-center text-lg font-black tabular-nums">{t.expected_qty}×</td>
                           <td className="w-[36px] p-1.5"><span className="inline-block h-5 w-5 border-2 border-black" /></td>
                         </tr>
+                        {t.components?.map((c, ci) => (
+                          <tr key={c.sku} className={ci === t.components!.length - 1 ? 'border-b border-zinc-200' : ''}>
+                            <td className="w-[58px] py-0.5 pl-4 pr-1.5"><Foto url={c.image_url} small /></td>
+                            <td className="w-[90px] px-1 text-[10px] text-zinc-500">{ci === 0 ? 'se avulso:' : ''}</td>
+                            <td className="border-l-2 border-black py-0.5 pl-2 pr-1">
+                              <span className="font-mono text-xs font-bold">{c.sku}</span>
+                              <span className="ml-1.5 text-[11px] leading-snug text-zinc-700">{c.name}</span>
+                            </td>
+                            <td className="w-[56px] px-1 text-center text-sm font-bold tabular-nums">{c.qty * t.expected_qty}×</td>
+                            <td className="w-[36px] p-1.5 pl-2.5"><span className="inline-block h-3.5 w-3.5 border border-black" /></td>
+                          </tr>
+                        ))}
+                        </Fragment>
                       ))}
                     </tbody>
                   </table>
@@ -202,8 +216,19 @@ export default function ListaSeparacaoPage() {
                   <td className="w-[58px] p-1.5"><Foto url={g.img} /></td>
                   <td className="w-[80px] px-1 pt-2 font-mono text-xs font-bold">{g.loc ?? '—'}</td>
                   <td className="px-1 py-1.5">
-                    <div className="font-mono text-sm font-bold">{g.sku}</div>
+                    <div className="font-mono text-sm font-bold">{g.sku}{g.comps?.length ? <span className="ml-1.5 rounded bg-black px-1 font-sans text-[10px] font-bold text-white">KIT</span> : null}</div>
                     <div className="text-xs leading-snug text-zinc-700">{g.title}</div>
+                    {g.comps?.length ? (
+                      <div className="mt-1 border-l-2 border-black pl-2">
+                        <div className="text-[10px] text-zinc-500">se avulso, pegar:</div>
+                        {g.comps.map((c) => (
+                          <div key={c.sku} className="flex items-center gap-1 text-[11px] leading-snug">
+                            <span className="inline-block h-3 w-3 shrink-0 border border-black" />
+                            <b className="tabular-nums">{c.qty * g.total}×</b> <span className="font-mono font-bold">{c.sku}</span> <span className="text-zinc-700">{c.name}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
                   </td>
                   <td className="w-[60px] px-1 pt-1 text-center text-2xl font-black tabular-nums">{g.total}</td>
                   <td className="w-[190px] px-1 py-1.5 text-xs">
@@ -230,8 +255,8 @@ export default function ListaSeparacaoPage() {
   )
 }
 
-function Foto({ url }: { url?: string | null }) {
-  if (!url) return <div className="flex h-12 w-12 items-center justify-center rounded border border-zinc-300"><Package size={18} className="text-zinc-400" /></div>
+function Foto({ url, small }: { url?: string | null; small?: boolean }) {
+  if (!url) return <div className={`flex ${small ? 'h-8 w-8' : 'h-12 w-12'} items-center justify-center rounded border border-zinc-300`}><Package size={small ? 12 : 18} className="text-zinc-400" /></div>
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={thumbUrl(url, 120)} alt="" className="h-12 w-12 rounded border border-zinc-300 object-contain" />
+  return <img src={thumbUrl(url, 120)} alt="" className={`${small ? 'h-8 w-8' : 'h-12 w-12'} rounded border border-zinc-300 object-contain`} />
 }
