@@ -217,6 +217,20 @@ export default function FulfillmentHub() {
           {data && data.packQueue > 0 && <Badge n={data.packQueue} color="#4ADE50" />}
         </Link>
 
+        <Link
+          href="/fulfillment/saida"
+          className="flex items-center gap-4 rounded-2xl p-5 active:scale-[0.99] transition-transform"
+          style={{ background: 'linear-gradient(135deg,#2a1d05,#0c0c10)', border: '1px solid #fcd34d55' }}
+        >
+          <div className="grid h-14 w-14 place-items-center rounded-xl" style={{ background: '#fcd34d1a' }}>
+            <Truck size={28} color="#fcd34d" />
+          </div>
+          <div className="flex-1">
+            <div className="text-lg font-bold">Saída · expedição</div>
+            <div className="text-sm" style={{ color: '#a1a1aa' }}>Bipe os pacotes, confira a quantidade e confirme a saída</div>
+          </div>
+        </Link>
+
         {/* Full (ML): acompanhamento separado — NÃO é trabalho do nosso CD */}
         <Link
           href="/fulfillment/full"
