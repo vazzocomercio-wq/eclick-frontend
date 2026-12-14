@@ -99,13 +99,13 @@ export default function SaidaPage() {
     setBusy(true); setMsg(null)
     try {
       const r = await fulfillmentApi.confirmarSaida({
-        foIds: conferidos.map((p) => p.id), expected: lista.length,
+        foIds: conferidos.flatMap((p) => p.foIds ?? [p.id]), pacotes: conferidos.length, expected: lista.length,
         destino: destino || (grupo !== 'todos' ? grupo : null),
       })
       feedbackDone()
       const rom: Romaneio = {
         id: r.romaneioId ?? '', created_at: r.createdAt, created_by: null, destino: destino || (grupo !== 'todos' ? grupo : null), notes: null,
-        packages: r.pacotes, expected: lista.length, fo_ids: conferidos.map((p) => p.id),
+        packages: conferidos.length, expected: lista.length, fo_ids: conferidos.flatMap((p) => p.foIds ?? [p.id]),
         pedidos: conferidos.map((p) => ({ id: p.id, reference: p.reference, customer: p.customerName, logisticType: p.logisticType, tracking: p.tracking })),
       }
       setFeito(rom)
