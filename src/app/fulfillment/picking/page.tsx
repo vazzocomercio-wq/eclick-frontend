@@ -270,6 +270,9 @@ function PickSession({ group, onExit, onChange }: { group: OrderGroup; onExit: (
           <Check size={42} className="mx-auto mb-2" color="#4ADE50" />
           <div className="text-lg font-bold">Pedido separado!</div>
           <p className="mt-1 text-sm" style={{ color: '#a1a1aa' }}>Seguiu para a fila de conferência.</p>
+          {`${group.tasks[0]?.order?.platform ?? ''} ${group.tasks[0]?.order?.channel ?? ''}`.toLowerCase().includes('mercado') && (
+            <p className="mt-2 text-xs font-semibold" style={{ color: '#a5f3fc' }}>Nota fiscal pedida ao Mercado Livre — na conferência a etiqueta sai sozinha.</p>
+          )}
           <button onClick={onExit} className="mt-4 w-full rounded-xl py-3 font-bold" style={{ background: '#4ADE50', color: '#06210d' }}>Próximo pedido</button>
         </div>
       ) : current && (

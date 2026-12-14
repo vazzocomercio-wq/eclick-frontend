@@ -81,6 +81,12 @@ export interface Operator { id: string; warehouse_id: string; user_id: string; r
 export interface ProductivityRow { userId: string; name: string | null; email: string | null; items: number; packs: number; mismatches: number; itemsPerHour: number | null }
 export interface Productivity { days: number; operators: ProductivityRow[] }
 
+export type NotaMlStatus =
+  | { status: 'autorizada'; numero: number | string | null; serie: string | null }
+  | { status: 'pendente'; situacao: string }
+  | { status: 'erro'; erro: string }
+  | { status: 'nao_se_aplica'; motivo: string }
+
 export interface KitComponente { sku: string; name: string | null; qty: number; image_url: string | null }
 
 export interface PickTask {
@@ -551,8 +557,11 @@ export const fulfillmentApi = {
       `/fulfillment/pack-tasks/${id}/photo`, { method: 'POST', body: JSON.stringify({ imageBase64, mimeType }) }),
   packComplete: (id: string) => api<{ ok: boolean }>(`/fulfillment/pack-tasks/${id}/complete`, { method: 'POST' }),
 
+  /** NF-e do pedido ML pelo emissor do ML: pede a emissão (se faltar) e devolve a situação */
+  notaMl: (fulfillmentOrderId: string) =>
+    api<NotaMlStatus>(`/fulfillment/orders/${fulfillmentOrderId}/nf-ml`, { method: 'POST' }),
   printLabel: (fulfillmentOrderId: string) =>
-    api<{ ok: boolean; format: string; trackingCode: string | null; labelUrl: string | null }>(
+    api<{ ok: boolean; format: string; trackingCode: string | null; labelUrl: string | null; pdfBase64?: string | null }>(
       '/fulfillment/shipment-labels/print', { method: 'POST', body: JSON.stringify({ fulfillmentOrderId }) }),
   etiquetas: () => api<EtiquetasData>('/fulfillment/etiquetas'),
   imprimirEtiqueta: (externalOrderId: string) =>

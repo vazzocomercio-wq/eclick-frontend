@@ -7,6 +7,7 @@ import { Scanner } from '../_components/Scanner'
 import { CameraCapture } from '../_components/CameraCapture'
 import { fulfillmentApi, ApiError, type PackTask } from '../_lib/api'
 import { feedbackOk, feedbackError, feedbackDone } from '../_lib/feedback'
+import { conectarQz, impressoraSalva, imprimirPdfEtiquetas } from '../_lib/qz'
 
 const WID_KEY = 'eclick_fulfillment_wid'
 
@@ -92,7 +93,10 @@ function PackSession({ task, onExit }: { task: PackTask; onExit: () => void }) {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   const [flash, setFlash] = useState<'ok' | 'err' | null>(null)
-  const [label, setLabel] = useState<{ url: string | null; tracking: string | null; format: string } | null>(null)
+  const [label, setLabel] = useState<{ url: string | null; tracking: string | null; format: string; naTermica?: boolean } | null>(null)
+  // nota do ML → etiqueta automática
+  const [nf, setNf] = useState<{ fase: 'emitindo' | 'autorizada' | 'erro' | 'sem'; texto: string } | null>(null)
+  const ehMl = `${task.order?.platform ?? ''} ${task.order?.channel ?? ''}`.toLowerCase().includes('mercado')
 
   const items = task.items ?? []
   const flashFx = (k: 'ok' | 'err') => { setFlash(k); setTimeout(() => setFlash(null), 450) }
@@ -118,18 +122,50 @@ function PackSession({ task, onExit }: { task: PackTask; onExit: () => void }) {
 
   async function complete() {
     setBusy(true); setMsg(null)
-    try { await fulfillmentApi.packComplete(task.id); feedbackDone(); setStep('done') }
+    let ok = false
+    try { await fulfillmentApi.packComplete(task.id); feedbackDone(); setStep('done'); ok = true }
     catch (e) { setMsg(e instanceof ApiError ? e.message : (e as Error).message) }
     finally { setBusy(false) }
+    if (ok && ehMl) void notaEEtiqueta()
+  }
+
+  /** ML: garante a NF-e no emissor do ML (pede se faltar), espera a SEFAZ autorizar
+   *  e imprime a etiqueta sozinho. Até ~2 min; depois fica o botão manual. */
+  async function notaEEtiqueta() {
+    setMsg(null)
+    setNf({ fase: 'emitindo', texto: 'Pedindo a nota fiscal ao Mercado Livre…' })
+    for (let i = 0; i < 30; i++) {
+      let r
+      try { r = await fulfillmentApi.notaMl(task.fulfillment_order_id) }
+      catch (e) { setNf({ fase: 'erro', texto: (e as Error).message }); feedbackError(); return }
+      if (r.status === 'autorizada') {
+        setNf({ fase: 'autorizada', texto: `NF-e ${r.numero ?? ''} autorizada — imprimindo etiqueta…` })
+        await printLabel()
+        return
+      }
+      if (r.status === 'erro') { setNf({ fase: 'erro', texto: r.erro }); feedbackError(); return }
+      if (r.status === 'nao_se_aplica') { setNf({ fase: 'sem', texto: r.motivo }); await printLabel(); return }
+      setNf({ fase: 'emitindo', texto: `Aguardando a SEFAZ autorizar a nota… (${r.situacao})` })
+      await new Promise((ok) => setTimeout(ok, 4000))
+    }
+    setNf({ fase: 'erro', texto: 'A SEFAZ ainda não autorizou a nota. Tente imprimir de novo em instantes.' })
   }
 
   async function printLabel() {
     setBusy(true); setMsg(null)
     try {
       const r = await fulfillmentApi.printLabel(task.fulfillment_order_id)
-      setLabel({ url: r.labelUrl, tracking: r.trackingCode, format: r.format })
-      if (r.labelUrl) window.open(r.labelUrl, '_blank')
-    } catch (e) { setMsg((e as Error).message) }
+      // térmica pelo QZ Tray (mesma impressora salva na tela de Etiquetas); sem ela, abre o PDF
+      let naTermica = false
+      const impressora = impressoraSalva()
+      if (r.pdfBase64 && impressora) {
+        try { await conectarQz(); await imprimirPdfEtiquetas(impressora, [r.pdfBase64]); naTermica = true }
+        catch { /* cai pro PDF */ }
+      }
+      setLabel({ url: r.labelUrl, tracking: r.trackingCode, format: r.format, naTermica })
+      if (!naTermica && r.labelUrl) window.open(r.labelUrl, '_blank')
+      feedbackOk()
+    } catch (e) { setMsg((e as Error).message); feedbackError() }
     finally { setBusy(false) }
   }
 
@@ -215,18 +251,33 @@ function PackSession({ task, onExit }: { task: PackTask; onExit: () => void }) {
           <div className="rounded-2xl p-6 text-center" style={{ background: '#0c2814', border: '1px solid #4ADE5055' }}>
             <Check size={42} className="mx-auto mb-2" color="#4ADE50" />
             <div className="text-lg font-bold">Pedido conferido!</div>
-            <p className="mt-1 text-sm" style={{ color: '#a1a1aa' }}>Agora imprima a etiqueta para expedir.</p>
+            <p className="mt-1 text-sm" style={{ color: '#a1a1aa' }}>{ehMl ? 'Nota fiscal e etiqueta saem sozinhas.' : 'Agora imprima a etiqueta para expedir.'}</p>
           </div>
+
+          {nf && !label && (
+            <div className="flex items-center gap-3 rounded-2xl p-4" style={{
+              background: nf.fase === 'erro' ? 'rgba(239,68,68,0.10)' : '#0c0c10',
+              border: `1px solid ${nf.fase === 'erro' ? 'rgba(239,68,68,0.4)' : nf.fase === 'autorizada' ? '#4ADE5055' : '#00E5FF55'}`,
+            }}>
+              {nf.fase === 'emitindo' && <span className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent" />}
+              <span className="text-sm font-semibold" style={{ color: nf.fase === 'erro' ? '#f87171' : nf.fase === 'autorizada' ? '#4ADE50' : '#a5f3fc' }}>{nf.texto}</span>
+            </div>
+          )}
+          {nf?.fase === 'erro' && !label && (
+            <button onClick={() => void notaEEtiqueta()} disabled={busy} className="w-full rounded-xl py-3 text-sm font-bold" style={{ background: '#18181b', color: '#00E5FF' }}>
+              Tentar de novo (nota + etiqueta)
+            </button>
+          )}
 
           {label ? (
             <div className="rounded-2xl p-4 text-center" style={{ background: '#0c0c10', border: '1px solid rgba(255,255,255,0.08)' }}>
               <Printer size={26} className="mx-auto mb-2" color="#00E5FF" />
-              <div className="text-sm font-semibold">Etiqueta {label.format} gerada</div>
+              <div className="text-sm font-semibold">{label.naTermica ? 'Etiqueta enviada para a impressora' : `Etiqueta ${label.format} gerada`}</div>
               {label.tracking && <div className="mt-1 font-mono text-xs" style={{ color: '#a1a1aa' }}>{label.tracking}</div>}
               {label.url && <a href={label.url} target="_blank" rel="noreferrer" className="mt-3 inline-block rounded-xl px-4 py-2 text-sm font-bold" style={{ background: '#00E5FF', color: '#04222a' }}>Abrir / imprimir</a>}
             </div>
           ) : (
-            <button onClick={printLabel} disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl py-4 text-base font-bold disabled:opacity-50" style={{ background: '#00E5FF', color: '#04222a' }}>
+            <button onClick={printLabel} disabled={busy || nf?.fase === 'emitindo'} className="flex w-full items-center justify-center gap-2 rounded-xl py-4 text-base font-bold disabled:opacity-50" style={{ background: '#00E5FF', color: '#04222a' }}>
               <Printer size={20} /> Imprimir etiqueta
             </button>
           )}
