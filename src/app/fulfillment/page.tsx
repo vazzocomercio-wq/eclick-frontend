@@ -25,6 +25,9 @@ export default function FulfillmentHub() {
   const [showPackaging, setShowPackaging] = useState(false)
   const [showLocations, setShowLocations] = useState(false)
   const [showCarts, setShowCarts] = useState(false)
+  const [fullNoCd, setFullNoCd] = useState<number | null>(null)
+  // Full do ML: só o número pro cartão (best-effort, não trava a tela)
+  useEffect(() => { fulfillmentApi.full(30).then((f) => setFullNoCd(f.counts.no_cd_ml)).catch(() => {}) }, [])
 
   const load = useCallback(async (warehouseId: string | null) => {
     try {
@@ -198,6 +201,22 @@ export default function FulfillmentHub() {
             <div className="text-sm" style={{ color: '#a1a1aa' }}>Bipe o pedido, confira e feche</div>
           </div>
           {data && data.packQueue > 0 && <Badge n={data.packQueue} color="#4ADE50" />}
+        </Link>
+
+        {/* Full (ML): acompanhamento separado — NÃO é trabalho do nosso CD */}
+        <Link
+          href="/fulfillment/full"
+          className="flex items-center gap-4 rounded-2xl p-5 active:scale-[0.99] transition-transform"
+          style={{ background: 'linear-gradient(135deg,#2a2405,#0c0c10)', border: '1px solid #FFE60044' }}
+        >
+          <div className="grid h-14 w-14 place-items-center rounded-xl" style={{ background: '#FFE6001a' }}>
+            <WarehouseIcon size={28} color="#FFE600" />
+          </div>
+          <div className="flex-1">
+            <div className="text-lg font-bold">Full · Mercado Livre</div>
+            <div className="text-sm" style={{ color: '#a1a1aa' }}>Só acompanhar — o ML separa e envia</div>
+          </div>
+          {fullNoCd != null && fullNoCd > 0 && <Badge n={fullNoCd} color="#FFE600" />}
         </Link>
 
         <Link href="/fulfillment/waves" className="flex items-center gap-3 rounded-2xl p-4 active:scale-[0.99] transition-transform" style={{ background: '#0c0c10', border: '1px solid rgba(255,255,255,0.08)' }}>
