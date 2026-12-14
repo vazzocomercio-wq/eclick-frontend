@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Check, AlertTriangle, Ban, ChevronRight, PackageSearch } from 'lucide-react'
+import { ArrowLeft, Check, AlertTriangle, Ban, ChevronRight, PackageSearch, Printer } from 'lucide-react'
 import { Scanner } from '../_components/Scanner'
 import { CameraCapture } from '../_components/CameraCapture'
 import { ProductThumb } from '../_components/ProductThumb'
@@ -76,7 +76,10 @@ export default function PickingPage() {
     <div className="flex flex-col gap-4">
       <header className="flex items-center gap-3 pt-1">
         <Link href="/fulfillment" className="rounded-xl p-2.5" style={{ background: '#18181b' }}><ArrowLeft size={20} /></Link>
-        <h1 className="text-xl font-bold">Separar pedidos</h1>
+        <h1 className="flex-1 text-xl font-bold">Separar pedidos</h1>
+        <Link href="/fulfillment/lista" className="flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-semibold" style={{ background: '#18181b', color: '#00E5FF' }}>
+          <Printer size={16} /> Imprimir lista
+        </Link>
       </header>
 
       {err && <ErrBox msg={err} />}
