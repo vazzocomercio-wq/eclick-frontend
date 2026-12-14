@@ -123,7 +123,7 @@ export interface PickTask {
   staged_at?: string | null
   /** se o SKU é KIT: o que pegar avulso na prateleira (qty por 1 kit) */
   components?: KitComponente[] | null
-  order?: { reference?: string | null; channel?: string | null; customer?: { name?: string }; customerNickname?: string | null; accountLabel?: string | null; platform?: string | null; companyName?: string | null; pick_profile?: PickProfile | null } | null
+  order?: { reference?: string | null; channel?: string | null; customer?: { name?: string }; customerNickname?: string | null; accountLabel?: string | null; platform?: string | null; companyName?: string | null; pick_profile?: PickProfile | null; shipment_id?: string | null } | null
 }
 
 export type FullEtapa = 'no_cd_ml' | 'enviado' | 'entregue' | 'cancelado'

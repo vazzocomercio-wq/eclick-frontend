@@ -7,6 +7,7 @@ import { Scanner } from '../_components/Scanner'
 import { ProductThumb } from '../_components/ProductThumb'
 import { fulfillmentApi, type PickTask } from '../_lib/api'
 import { feedbackOk, feedbackError, feedbackDone } from '../_lib/feedback'
+import { chavePacote, refPacote } from '../_lib/pacote'
 
 /**
  * CONFIRMAR SEPARAÇÃO — passo entre a lista impressa e a bipagem.
@@ -36,7 +37,7 @@ function candidatos(raw: string): string[] {
   return [...out].filter(Boolean)
 }
 
-interface Pedido { foId: string; ref: string; cliente: string; prazo: string | null; tasks: PickTask[] }
+interface Pedido { foId: string; ref: string; pedidos: number; cliente: string; prazo: string | null; tasks: PickTask[] }
 
 export default function CarrinhoPage() {
   const [tasks, setTasks] = useState<PickTask[] | null>(null)
@@ -55,11 +56,13 @@ export default function CarrinhoPage() {
     const map = new Map<string, Pedido>()
     for (const t of tasks ?? []) {
       if (t.status !== 'pending' && t.status !== 'in_progress') continue
-      const p = map.get(t.fulfillment_order_id) ?? { foId: t.fulfillment_order_id, ref: t.order?.reference ?? t.fulfillment_order_id.slice(0, 8), cliente: t.order?.customer?.name ?? 'Cliente', prazo: t.sla_deadline, tasks: [] }
+      const k = chavePacote(t)
+      const p = map.get(k) ?? { foId: t.fulfillment_order_id, ref: t.order?.reference ?? t.fulfillment_order_id.slice(0, 8), pedidos: 1, cliente: t.order?.customer?.name ?? 'Cliente', prazo: t.sla_deadline, tasks: [] }
       p.tasks.push(t)
       if (t.sla_deadline && (!p.prazo || t.sla_deadline < p.prazo)) p.prazo = t.sla_deadline
-      map.set(t.fulfillment_order_id, p)
+      map.set(k, p)
     }
+    for (const p of map.values()) { const r = refPacote(p.tasks); p.ref = r.ref; p.pedidos = r.pedidos }
     const arr = [...map.values()].sort((a, b) => (a.prazo ?? '9999').localeCompare(b.prazo ?? '9999'))
     return janela === 'hoje' ? arr.filter((p) => ehHoje(p.prazo)) : arr
   }, [tasks, janela])
@@ -89,7 +92,7 @@ export default function CarrinhoPage() {
         return
       }
       await marcar([alvo.id], true)
-      const ped = pedidos.find((p) => p.foId === alvo.fulfillment_order_id)
+      const ped = pedidos.find((p) => p.tasks.some((t) => t.id === alvo.id))
       const fechou = ped ? ped.tasks.every((t) => t.id === alvo.id || t.staged_at) : false
       if (fechou) feedbackDone(); else feedbackOk()
       setMsg({ ok: true, t: `${alvo.expected_qty}× ${alvo.sku} → pedido #${ped?.ref ?? ''}${fechou ? ' · pedido completo no carrinho ✓' : ''}` })
@@ -142,6 +145,7 @@ export default function CarrinhoPage() {
             <li key={p.foId} className="rounded-2xl p-3" style={{ background: ok ? '#0c2814' : '#0c0c10', border: `1px solid ${ok ? '#4ADE5055' : 'rgba(255,255,255,0.08)'}` }}>
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <span className="font-bold tabular-nums">#{p.ref}</span>
+                {p.pedidos > 1 && <span className="rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: '#FACC1522', color: '#fcd34d' }}>📦 1 caixa · {p.pedidos} pedidos</span>}
                 <span className="min-w-0 flex-1 truncate text-sm" style={{ color: '#a1a1aa' }}>{p.cliente}</span>
                 {ok
                   ? <span className="flex items-center gap-1 text-xs font-bold" style={{ color: '#4ADE50' }}><ShoppingCart size={14} /> no carrinho</span>
