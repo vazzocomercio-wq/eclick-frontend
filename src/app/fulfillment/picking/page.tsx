@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Check, AlertTriangle, Ban, ChevronRight, PackageSearch, Printer } from 'lucide-react'
+import { ArrowLeft, Check, AlertTriangle, Ban, ChevronRight, PackageSearch, Printer, ShoppingCart } from 'lucide-react'
 import { Scanner } from '../_components/Scanner'
 import { CameraCapture } from '../_components/CameraCapture'
 import { ProductThumb } from '../_components/ProductThumb'
+import { NotaEtiquetaAuto } from '../_components/NotaEtiquetaAuto'
 import { fulfillmentApi, ApiError, type PickTask } from '../_lib/api'
 import { sendOrQueue } from '../_lib/offline'
 import { feedbackOk, feedbackError, feedbackDone } from '../_lib/feedback'
@@ -43,6 +44,8 @@ export default function PickingPage() {
   const [activeFo, setActiveFo] = useState<string | null>(null)
   // padrão: só o que despacha HOJE (inclui atrasados); o resto fica a um toque
   const [janela, setJanela] = useState<'hoje' | 'proximos' | 'todos'>('hoje')
+  // passo "Confirmar separação": por padrão a bipagem mostra só pedidos com TODOS os itens no carrinho
+  const [soCarrinho, setSoCarrinho] = useState(true)
   const [err, setErr] = useState<string | null>(null)
 
   const wid = typeof window !== 'undefined' ? localStorage.getItem(WID_KEY) : null
@@ -82,6 +85,8 @@ export default function PickingPage() {
   useEffect(() => { load() }, [load])
 
   const active = useMemo(() => groups.find((g) => g.foId === activeFo) ?? null, [groups, activeFo])
+  const prontos = useMemo(() => groups.filter((g) => g.tasks.length > 0 && g.tasks.every((t) => t.staged_at || t.status === 'picked')), [groups])
+  const visiveis = soCarrinho ? prontos : groups
 
   if (active) {
     return <PickSession group={active} onExit={() => { setActiveFo(null); load() }} onChange={load} />
@@ -92,8 +97,11 @@ export default function PickingPage() {
       <header className="flex items-center gap-3 pt-1">
         <Link href="/fulfillment" className="rounded-xl p-2.5" style={{ background: '#18181b' }}><ArrowLeft size={20} /></Link>
         <h1 className="flex-1 text-xl font-bold">Separar pedidos</h1>
-        <Link href="/fulfillment/lista" className="flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-semibold" style={{ background: '#18181b', color: '#00E5FF' }}>
-          <Printer size={16} /> Imprimir lista
+        <Link href="/fulfillment/lista" className="flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-semibold" style={{ background: '#18181b', color: '#00E5FF' }} aria-label="Imprimir lista">
+          <Printer size={16} /> <span className="hidden sm:inline">Lista</span>
+        </Link>
+        <Link href="/fulfillment/carrinho" className="flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-semibold" style={{ background: '#18181b', color: '#4ADE50' }} aria-label="Confirmar separação">
+          <ShoppingCart size={16} /> <span className="hidden sm:inline">Carrinho</span>
         </Link>
       </header>
 
@@ -105,8 +113,25 @@ export default function PickingPage() {
         <Empty icon={<PackageSearch size={30} color="#52525b" />} text="Nenhum pedido na fila de separação." />
       )}
 
-      {groups.length > 0 && (() => {
-        const n = groups.filter((g) => ehHoje(prazoDo(g))).length
+      {groups.length > 0 && (
+        <div className="flex overflow-hidden rounded-xl text-sm font-semibold" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>
+          <button onClick={() => setSoCarrinho(true)} className="min-h-11 flex-1 px-2" style={{ background: soCarrinho ? '#4ADE501f' : '#0c0c10', color: soCarrinho ? '#4ADE50' : '#a1a1aa' }}>
+            🛒 No carrinho ({prontos.length})
+          </button>
+          <button onClick={() => setSoCarrinho(false)} className="min-h-11 flex-1 px-2" style={{ background: !soCarrinho ? '#00E5FF1f' : '#0c0c10', color: !soCarrinho ? '#00E5FF' : '#a1a1aa' }}>
+            Todos da fila ({groups.length})
+          </button>
+        </div>
+      )}
+      {groups.length > 0 && soCarrinho && prontos.length === 0 && (
+        <div className="rounded-xl p-4 text-center text-sm" style={{ background: '#0c0c10', border: '1px solid rgba(255,255,255,0.08)', color: '#a1a1aa' }}>
+          Nenhum pedido confirmado no carrinho ainda.{' '}
+          <Link href="/fulfillment/carrinho" className="font-semibold" style={{ color: '#00E5FF' }}>Confirmar separação →</Link>
+        </div>
+      )}
+
+      {visiveis.length > 0 && (() => {
+        const n = visiveis.filter((g) => ehHoje(prazoDo(g))).length
         const Aba = ({ id, rotulo, valor, cor }: { id: 'hoje' | 'proximos' | 'todos'; rotulo: string; valor: number; cor: string }) => {
           const on = janela === id
           return (
@@ -121,18 +146,18 @@ export default function PickingPage() {
         return (
           <div className="grid grid-cols-3 gap-2">
             <Aba id="hoje" rotulo="Despachar hoje" valor={n} cor="#00E5FF" />
-            <Aba id="proximos" rotulo="Próximos dias" valor={groups.length - n} cor="#a1a1aa" />
-            <Aba id="todos" rotulo="Todos" valor={groups.length} cor="#a1a1aa" />
+            <Aba id="proximos" rotulo="Próximos dias" valor={visiveis.length - n} cor="#a1a1aa" />
+            <Aba id="todos" rotulo="Todos" valor={visiveis.length} cor="#a1a1aa" />
           </div>
         )
       })()}
 
-      {groups.length > 0 && janela === 'hoje' && !groups.some((g) => ehHoje(prazoDo(g))) && (
+      {visiveis.length > 0 && janela === 'hoje' && !visiveis.some((g) => ehHoje(prazoDo(g))) && (
         <div className="py-8 text-center text-sm" style={{ color: '#a1a1aa' }}>Nada para despachar hoje. 🎉 Veja “Próximos dias” para adiantar.</div>
       )}
 
       <ul className="flex flex-col gap-2">
-        {[...groups].filter((g) => janela === 'todos' || (janela === 'hoje') === ehHoje(prazoDo(g))).sort((a, b) => (prazoDo(a) ?? '9999').localeCompare(prazoDo(b) ?? '9999')).map((g, gi, arr) => {
+        {[...visiveis].filter((g) => janela === 'todos' || (janela === 'hoje') === ehHoje(prazoDo(g))).sort((a, b) => (prazoDo(a) ?? '9999').localeCompare(prazoDo(b) ?? '9999')).map((g, gi, arr) => {
           const hoje = ehHoje(prazoDo(g))
           const divisor = gi === 0 || ehHoje(prazoDo(arr[gi - 1])) !== hoje
           const total = g.tasks.length
@@ -195,6 +220,8 @@ function PickSession({ group, onExit, onChange }: { group: OrderGroup; onExit: (
   const idx = tasks.findIndex((t) => t.status !== 'picked' && t.status !== 'cancelled')
   const current = idx >= 0 ? tasks[idx] : null
   const allDone = idx < 0
+  // ML: pedido confirmado na bipagem → NF-e no emissor do ML → etiqueta (sem conferência)
+  const ehMl = `${group.tasks[0]?.order?.platform ?? ''} ${group.tasks[0]?.order?.channel ?? ''}`.toLowerCase().includes('mercado')
 
   const flashFx = (kind: 'ok' | 'err') => { setFlash(kind); setTimeout(() => setFlash(null), 450) }
 
@@ -269,9 +296,10 @@ function PickSession({ group, onExit, onChange }: { group: OrderGroup; onExit: (
         <div className="rounded-2xl p-6 text-center" style={{ background: '#0c2814', border: '1px solid #4ADE5055' }}>
           <Check size={42} className="mx-auto mb-2" color="#4ADE50" />
           <div className="text-lg font-bold">Pedido separado!</div>
-          <p className="mt-1 text-sm" style={{ color: '#a1a1aa' }}>Seguiu para a fila de conferência.</p>
-          {`${group.tasks[0]?.order?.platform ?? ''} ${group.tasks[0]?.order?.channel ?? ''}`.toLowerCase().includes('mercado') && (
-            <p className="mt-2 text-xs font-semibold" style={{ color: '#a5f3fc' }}>Nota fiscal pedida ao Mercado Livre — na conferência a etiqueta sai sozinha.</p>
+          {ehMl ? (
+            <div className="mt-3"><NotaEtiquetaAuto foId={group.foId} origem="bipagem" /></div>
+          ) : (
+            <p className="mt-1 text-sm" style={{ color: '#a1a1aa' }}>Seguiu para a fila de conferência.</p>
           )}
           <button onClick={onExit} className="mt-4 w-full rounded-xl py-3 font-bold" style={{ background: '#4ADE50', color: '#06210d' }}>Próximo pedido</button>
         </div>

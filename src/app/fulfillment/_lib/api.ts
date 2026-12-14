@@ -104,6 +104,8 @@ export interface PickTask {
   location_seq?: number | null
   /** foto de capa do produto (1ª imagem do cadastro), pra identificação visual */
   image_url?: string | null
+  /** confirmado no carrinho (passo Confirmar separação) */
+  staged_at?: string | null
   /** se o SKU é KIT: o que pegar avulso na prateleira (qty por 1 kit) */
   components?: KitComponente[] | null
   order?: { reference?: string | null; channel?: string | null; customer?: { name?: string }; customerNickname?: string | null; accountLabel?: string | null; platform?: string | null; companyName?: string | null; pick_profile?: PickProfile | null } | null
@@ -534,6 +536,9 @@ export const fulfillmentApi = {
   /** Full do ML — só acompanhamento (não entra na fila do CD) */
   full: (days = 30) => api<FullData>(`/fulfillment/full?days=${days}`),
   pickQueue: (wid?: string) => api<PickTask[]>(`/fulfillment/pick-tasks/queue${wid ? `?warehouse_id=${wid}` : ''}`),
+  /** Confirmar separação: marca/desmarca itens como "já no carrinho" */
+  stageTasks: (taskIds: string[], staged = true) =>
+    api<{ ok: boolean; count: number }>('/fulfillment/pick-tasks/stage', { method: 'POST', body: JSON.stringify({ taskIds, staged }) }),
   scanItem: (id: string, code: string) =>
     api<{ ok: boolean; matched: boolean; picked_qty: number; expected_qty: number; status: string }>(
       `/fulfillment/pick-tasks/${id}/scan-item`, { method: 'POST', body: JSON.stringify({ code }) }),
@@ -560,9 +565,9 @@ export const fulfillmentApi = {
   /** NF-e do pedido ML pelo emissor do ML: pede a emissão (se faltar) e devolve a situação */
   notaMl: (fulfillmentOrderId: string) =>
     api<NotaMlStatus>(`/fulfillment/orders/${fulfillmentOrderId}/nf-ml`, { method: 'POST' }),
-  printLabel: (fulfillmentOrderId: string) =>
+  printLabel: (fulfillmentOrderId: string, origem: 'conferencia' | 'bipagem' = 'conferencia') =>
     api<{ ok: boolean; format: string; trackingCode: string | null; labelUrl: string | null; pdfBase64?: string | null }>(
-      '/fulfillment/shipment-labels/print', { method: 'POST', body: JSON.stringify({ fulfillmentOrderId }) }),
+      '/fulfillment/shipment-labels/print', { method: 'POST', body: JSON.stringify({ fulfillmentOrderId, origem }) }),
   etiquetas: () => api<EtiquetasData>('/fulfillment/etiquetas'),
   imprimirEtiqueta: (externalOrderId: string) =>
     api<EtiquetaImpressa>('/fulfillment/etiquetas/imprimir', { method: 'POST', body: JSON.stringify({ externalOrderId }) }),
