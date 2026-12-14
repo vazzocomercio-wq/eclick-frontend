@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { ArrowLeft, Printer, Package } from 'lucide-react'
 import { fulfillmentApi, type PickTask, type KitComponente } from '../_lib/api'
 import { thumbUrl } from '../_components/ProductThumb'
+import { chavePacote, refPacote } from '../_lib/pacote'
 
 /**
  * Lista de separação IMPRESSA (A4, preto e branco).
@@ -21,7 +22,7 @@ const CANAL: Record<string, string> = { mercadolivre: 'ML', shopee: 'Shopee', ti
 
 interface Pedido {
   foId: string; ref: string; cliente: string; apelido: string | null; canal: string; conta: string | null
-  prazo: string | null; tasks: PickTask[]
+  prazo: string | null; pedidos: number; tasks: PickTask[]
 }
 
 /** vence até o fim de hoje (ou já atrasado) */
@@ -59,7 +60,8 @@ export default function ListaSeparacaoPage() {
   const pedidos = useMemo<Pedido[]>(() => {
     const map = new Map<string, Pedido>()
     for (const t of tasks ?? []) {
-      const p = map.get(t.fulfillment_order_id) ?? {
+      const k = chavePacote(t)
+      const p = map.get(k) ?? {
         foId: t.fulfillment_order_id,
         ref: t.order?.reference ?? t.fulfillment_order_id.slice(0, 8),
         cliente: t.order?.customer?.name ?? 'Cliente',
@@ -67,13 +69,15 @@ export default function ListaSeparacaoPage() {
         canal: CANAL[t.order?.platform ?? t.order?.channel ?? ''] ?? (t.order?.platform ?? t.order?.channel ?? '—'),
         conta: t.order?.accountLabel ?? null,
         prazo: t.sla_deadline,
+        pedidos: 1,
         tasks: [],
       }
       p.tasks.push(t)
       if (t.sla_deadline && (!p.prazo || t.sla_deadline < p.prazo)) p.prazo = t.sla_deadline
-      map.set(t.fulfillment_order_id, p)
+      map.set(k, p)
     }
     const arr = [...map.values()]
+    for (const p of arr) { const r = refPacote(p.tasks); p.ref = r.ref; p.pedidos = r.pedidos }
     for (const p of arr) p.tasks.sort((a, b) => (a.location_seq ?? Infinity) - (b.location_seq ?? Infinity) || a.sku.localeCompare(b.sku))
     arr.sort((a, b) => (a.prazo ?? '9999').localeCompare(b.prazo ?? '9999'))
     if (filtro === 'urgentes') return arr.filter((p) => urgente(p.prazo))
@@ -170,6 +174,7 @@ export default function ListaSeparacaoPage() {
                         <span className="text-base font-black tabular-nums">#{p.ref}</span>
                         <span className="rounded border border-black px-1 text-[10px] font-bold">{p.canal}</span>
                         {p.conta && <span className="text-[11px] text-zinc-600">{p.conta}</span>}
+                        {p.pedidos > 1 && <span className="rounded bg-black px-1 text-[10px] font-bold text-white">1 CAIXA · {p.pedidos} PEDIDOS</span>}
                       </div>
                       <div className="text-sm font-semibold">{p.cliente}{p.apelido && <span className="font-mono font-normal"> · @{p.apelido}</span>}</div>
                     </div>

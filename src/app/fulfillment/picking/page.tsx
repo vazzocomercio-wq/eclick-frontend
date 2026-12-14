@@ -9,6 +9,7 @@ import { ProductThumb } from '../_components/ProductThumb'
 import { NotaEtiquetaAuto } from '../_components/NotaEtiquetaAuto'
 import { fulfillmentApi, ApiError, type PickTask } from '../_lib/api'
 import { sendOrQueue } from '../_lib/offline'
+import { chavePacote, refPacote } from '../_lib/pacote'
 import { feedbackOk, feedbackError, feedbackDone } from '../_lib/feedback'
 
 const WID_KEY = 'eclick_fulfillment_wid'
@@ -22,6 +23,8 @@ interface OrderGroup {
   company: string | null
   profile: string | null
   customer: string
+  /** quantos pedidos do ML saem nesta caixa (carrinho do comprador) */
+  pedidos: number
   tasks: PickTask[]
 }
 
@@ -56,7 +59,8 @@ export default function PickingPage() {
       const tasks = await fulfillmentApi.pickQueue(wid ?? undefined)
       const map = new Map<string, OrderGroup>()
       for (const t of tasks) {
-        const g = map.get(t.fulfillment_order_id) ?? {
+        const k = chavePacote(t)
+        const g = map.get(k) ?? {
           foId: t.fulfillment_order_id,
           reference: t.order?.reference ?? t.fulfillment_order_id.slice(0, 8),
           channel: t.order?.channel ?? '—',
@@ -65,13 +69,15 @@ export default function PickingPage() {
           company: t.order?.companyName ?? null,
           profile: t.order?.pick_profile ?? null,
           customer: t.order?.customer?.name ?? '',
+          pedidos: 1,
           tasks: [],
         }
         g.tasks.push(t)
-        map.set(t.fulfillment_order_id, g)
+        map.set(k, g)
       }
       // ordena os itens de cada pedido pela ROTA (endereço); sem endereço por último
       const groups = [...map.values()]
+      for (const g of groups) { const r = refPacote(g.tasks); g.reference = r.ref; g.pedidos = r.pedidos }
       for (const g of groups) g.tasks.sort((a, b) => (a.location_seq ?? Infinity) - (b.location_seq ?? Infinity))
       setGroups(groups)
       setErr(null)
@@ -180,6 +186,7 @@ export default function PickingPage() {
                     <span className="font-bold">#{g.reference}</span>
                     <ChannelPill platform={g.platform} channel={g.channel} label={g.accountLabel} />
                     <ProfilePill profile={g.profile} />
+                    {g.pedidos > 1 && <span className="rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: '#FACC1522', color: '#fcd34d' }}>📦 1 CAIXA · {g.pedidos} PEDIDOS</span>}
                     {late && <span className="rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: '#EF444422', color: '#f87171' }}>ATRASADO</span>}
                   </div>
                   <div className="mt-0.5 truncate text-sm" style={{ color: '#a1a1aa' }}>{g.customer || 'Cliente'} · {total} {total === 1 ? 'item' : 'itens'}{g.company ? ` · ${g.company}` : ''}</div>
@@ -267,7 +274,7 @@ function PickSession({ group, onExit, onChange }: { group: OrderGroup; onExit: (
   async function reportDamage(base64: string, mime: string, severity: string) {
     if (!current) return
     try {
-      const r = await sendOrQueue('/fulfillment/damage-reports', 'POST', { pickTaskId: current.id, fulfillmentOrderId: group.foId, sku: current.sku, severity, photosBase64: [base64] })
+      const r = await sendOrQueue('/fulfillment/damage-reports', 'POST', { pickTaskId: current.id, fulfillmentOrderId: current.fulfillment_order_id, sku: current.sku, severity, photosBase64: [base64] })
       setShowDamage(false); setMsg(r.queued ? 'Avaria salva na fila (offline).' : 'Avaria registrada.')
     } catch (e) { setMsg((e as Error).message) }
   }
@@ -282,6 +289,7 @@ function PickSession({ group, onExit, onChange }: { group: OrderGroup; onExit: (
             <ChannelPill platform={group.platform} channel={group.channel} label={group.accountLabel} />
           </div>
           <p className="text-xs" style={{ color: '#71717a' }}>{group.customer || 'Cliente'}{group.company ? ` · ${group.company}` : ''}</p>
+          {group.pedidos > 1 && <p className="mt-0.5 text-xs font-semibold" style={{ color: '#fcd34d' }}>📦 Carrinho do comprador: {group.pedidos} pedidos na MESMA caixa — uma nota e uma etiqueta</p>}
         </div>
       </header>
 
