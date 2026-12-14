@@ -99,6 +99,14 @@ export interface PickTask {
   order?: { reference?: string | null; channel?: string | null; customer?: { name?: string }; customerNickname?: string | null; accountLabel?: string | null; platform?: string | null; companyName?: string | null; pick_profile?: PickProfile | null } | null
 }
 
+export type FullEtapa = 'no_cd_ml' | 'enviado' | 'entregue' | 'cancelado'
+export interface FullOrder {
+  id: string; packId: string | null; buyer: string | null; nickname: string | null; etapa: FullEtapa
+  soldAt: string; shippedAt: string | null; total: number
+  items: Array<{ sku: string | null; title: string | null; qty: number; image_url: string | null }>
+}
+export interface FullData { days: number; counts: Record<FullEtapa, number>; orders: FullOrder[]; generatedAt: string }
+
 export type PickProfile = 'single' | 'mono_multi' | 'multi'
 
 export interface PackTask {
@@ -513,6 +521,8 @@ export const fulfillmentApi = {
   resolveReturn: (id: string, resolutions: Array<{ sku: string; condition: ReturnCondition }>) =>
     api<{ ok: boolean; restocked: number }>(`/fulfillment/returns/${id}/resolve`, { method: 'POST', body: JSON.stringify({ resolutions }) }),
 
+  /** Full do ML — só acompanhamento (não entra na fila do CD) */
+  full: (days = 30) => api<FullData>(`/fulfillment/full?days=${days}`),
   pickQueue: (wid?: string) => api<PickTask[]>(`/fulfillment/pick-tasks/queue${wid ? `?warehouse_id=${wid}` : ''}`),
   scanItem: (id: string, code: string) =>
     api<{ ok: boolean; matched: boolean; picked_qty: number; expected_qty: number; status: string }>(

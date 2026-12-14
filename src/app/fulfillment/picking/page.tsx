@@ -24,6 +24,19 @@ interface OrderGroup {
   tasks: PickTask[]
 }
 
+/** Prazo mais cedo entre os itens do pedido */
+function prazoDo(g: { tasks: PickTask[] }): string | null {
+  let p: string | null = null
+  for (const t of g.tasks) if (t.sla_deadline && (!p || t.sla_deadline < p)) p = t.sla_deadline
+  return p
+}
+/** Vence até o fim de hoje (ou já atrasado) */
+function ehHoje(prazo: string | null): boolean {
+  if (!prazo) return false
+  const fim = new Date(); fim.setHours(23, 59, 59, 999)
+  return new Date(prazo).getTime() <= fim.getTime()
+}
+
 export default function PickingPage() {
   const [groups, setGroups] = useState<OrderGroup[]>([])
   const [loading, setLoading] = useState(true)
@@ -90,13 +103,36 @@ export default function PickingPage() {
         <Empty icon={<PackageSearch size={30} color="#52525b" />} text="Nenhum pedido na fila de separação." />
       )}
 
+      {groups.length > 0 && (() => {
+        const n = groups.filter((g) => ehHoje(prazoDo(g))).length
+        return (
+          <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-xl p-3" style={{ background: '#00E5FF14', border: '1px solid #00E5FF55' }}>
+              <div className="text-xs font-semibold" style={{ color: '#00E5FF' }}>Despachar hoje</div>
+              <div className="text-2xl font-black tabular-nums">{n}</div>
+            </div>
+            <div className="rounded-xl p-3" style={{ background: '#0c0c10', border: '1px solid rgba(255,255,255,0.08)' }}>
+              <div className="text-xs font-semibold" style={{ color: '#a1a1aa' }}>Próximos dias</div>
+              <div className="text-2xl font-black tabular-nums">{groups.length - n}</div>
+            </div>
+          </div>
+        )
+      })()}
+
       <ul className="flex flex-col gap-2">
-        {groups.map((g) => {
+        {[...groups].sort((a, b) => (prazoDo(a) ?? '9999').localeCompare(prazoDo(b) ?? '9999')).map((g, gi, arr) => {
+          const hoje = ehHoje(prazoDo(g))
+          const divisor = gi === 0 || ehHoje(prazoDo(arr[gi - 1])) !== hoje
           const total = g.tasks.length
           const done = g.tasks.filter((t) => t.status === 'picked').length
           const late = g.tasks.some((t) => t.sla_deadline && t.status !== 'picked' && new Date(t.sla_deadline).getTime() < Date.now())
           return (
             <li key={g.foId}>
+              {divisor && (
+                <div className="mb-2 mt-1 text-xs font-bold uppercase tracking-wider" style={{ color: hoje ? '#00E5FF' : '#71717a' }}>
+                  {hoje ? 'Despachar hoje (inclui atrasados)' : 'Próximos dias'}
+                </div>
+              )}
               <button
                 onClick={() => setActiveFo(g.foId)}
                 className="flex w-full items-center gap-3 rounded-2xl p-4 text-left active:scale-[0.99] transition-transform"
