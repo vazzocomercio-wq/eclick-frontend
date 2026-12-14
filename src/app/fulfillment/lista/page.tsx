@@ -15,7 +15,7 @@ import { thumbUrl } from '../_components/ProductThumb'
  */
 const WID_KEY = 'eclick_fulfillment_wid'
 type Modo = 'pedido' | 'produto'
-type Filtro = 'todos' | 'urgentes'
+type Filtro = 'hoje' | 'urgentes' | 'todos'
 
 const CANAL: Record<string, string> = { mercadolivre: 'ML', shopee: 'Shopee', tiktok: 'TikTok', amazon: 'Amazon', magalu: 'Magalu', loja: 'Loja', storefront: 'Loja', b2b: 'B2B' }
 
@@ -24,6 +24,12 @@ interface Pedido {
   prazo: string | null; tasks: PickTask[]
 }
 
+/** vence até o fim de hoje (ou já atrasado) */
+function ehHoje(prazo: string | null) {
+  if (!prazo) return false
+  const fim = new Date(); fim.setHours(23, 59, 59, 999)
+  return new Date(prazo).getTime() <= fim.getTime()
+}
 function urgente(prazo: string | null) {
   if (!prazo) return false
   return new Date(prazo).getTime() < Date.now() + 2 * 3600_000
@@ -41,7 +47,7 @@ export default function ListaSeparacaoPage() {
   const [tasks, setTasks] = useState<PickTask[] | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [modo, setModo] = useState<Modo>('pedido')
-  const [filtro, setFiltro] = useState<Filtro>('todos')
+  const [filtro, setFiltro] = useState<Filtro>('hoje')
   const [fora, setFora] = useState<Set<string>>(new Set()) // pedidos desmarcados
   const [agora] = useState(() => new Date())
 
@@ -70,7 +76,9 @@ export default function ListaSeparacaoPage() {
     const arr = [...map.values()]
     for (const p of arr) p.tasks.sort((a, b) => (a.location_seq ?? Infinity) - (b.location_seq ?? Infinity) || a.sku.localeCompare(b.sku))
     arr.sort((a, b) => (a.prazo ?? '9999').localeCompare(b.prazo ?? '9999'))
-    return filtro === 'urgentes' ? arr.filter((p) => urgente(p.prazo)) : arr
+    if (filtro === 'urgentes') return arr.filter((p) => urgente(p.prazo))
+    if (filtro === 'hoje') return arr.filter((p) => ehHoje(p.prazo))
+    return arr
   }, [tasks, filtro])
 
   const selecionados = pedidos.filter((p) => !fora.has(p.foId))
@@ -117,9 +125,9 @@ export default function ListaSeparacaoPage() {
           ))}
         </div>
         <div className="flex overflow-hidden rounded-lg border border-zinc-300 text-sm font-semibold">
-          {(['todos', 'urgentes'] as Filtro[]).map((f) => (
+          {(['hoje', 'urgentes', 'todos'] as Filtro[]).map((f) => (
             <button key={f} onClick={() => setFiltro(f)} className={`px-3 py-2 ${filtro === f ? 'bg-black text-white' : 'bg-white'}`}>
-              {f === 'todos' ? 'Todos' : 'Atrasados e vencendo (2h)'}
+              {f === 'hoje' ? 'Só de hoje' : f === 'todos' ? 'Todos (inclui próximos dias)' : 'Atrasados e vencendo (2h)'}
             </button>
           ))}
         </div>
@@ -135,7 +143,7 @@ export default function ListaSeparacaoPage() {
         <header className="mb-3 flex items-end justify-between border-b-2 border-black pb-2">
           <div>
             <h1 className="text-xl font-black">Lista de separação — {modo === 'pedido' ? 'por pedido' : 'por produto'}</h1>
-            <p className="text-xs">{agora.toLocaleString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}{filtro === 'urgentes' ? ' · só atrasados e vencendo' : ''}</p>
+            <p className="text-xs">{agora.toLocaleString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}{filtro === 'urgentes' ? ' · só atrasados e vencendo' : filtro === 'hoje' ? ' · despachar hoje (inclui atrasados)' : ' · todos, inclui próximos dias'}</p>
           </div>
           <div className="text-right text-sm font-bold">
             {selecionados.length} {selecionados.length === 1 ? 'pedido' : 'pedidos'} · {totalItens} {totalItens === 1 ? 'unidade' : 'unidades'}
@@ -145,7 +153,7 @@ export default function ListaSeparacaoPage() {
 
         {err && <p className="no-print rounded border border-red-300 bg-red-50 p-3 text-sm text-red-700">{err}</p>}
         {!tasks && !err && <p className="no-print py-10 text-center text-sm text-zinc-500">Carregando a fila…</p>}
-        {tasks && pedidos.length === 0 && <p className="py-10 text-center text-sm text-zinc-500">Nenhum pedido na fila{filtro === 'urgentes' ? ' atrasado ou vencendo' : ''}.</p>}
+        {tasks && pedidos.length === 0 && <p className="py-10 text-center text-sm text-zinc-500">Nenhum pedido na fila{filtro === 'urgentes' ? ' atrasado ou vencendo' : filtro === 'hoje' ? ' para despachar hoje' : ''}.</p>}
 
         {modo === 'pedido' && (
           <div className="flex flex-col gap-2.5">
