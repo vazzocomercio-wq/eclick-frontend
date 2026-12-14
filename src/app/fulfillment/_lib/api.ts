@@ -96,7 +96,7 @@ export interface PickTask {
   location_seq?: number | null
   /** foto de capa do produto (1ª imagem do cadastro), pra identificação visual */
   image_url?: string | null
-  order?: { reference?: string | null; channel?: string | null; customer?: { name?: string }; accountLabel?: string | null; platform?: string | null; companyName?: string | null; pick_profile?: PickProfile | null } | null
+  order?: { reference?: string | null; channel?: string | null; customer?: { name?: string }; customerNickname?: string | null; accountLabel?: string | null; platform?: string | null; companyName?: string | null; pick_profile?: PickProfile | null } | null
 }
 
 export type PickProfile = 'single' | 'mono_multi' | 'multi'

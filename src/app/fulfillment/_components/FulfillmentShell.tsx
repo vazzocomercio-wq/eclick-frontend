@@ -45,6 +45,9 @@ export function FulfillmentShell({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
+  // Página de impressão: papel branco, sem a casca escura do app
+  if (pathname.startsWith('/fulfillment/lista')) return <>{children}</>
+
   return (
     <div className="min-h-[100dvh]" style={{ background: '#09090b', color: '#fafafa' }}>
       {!online && (
