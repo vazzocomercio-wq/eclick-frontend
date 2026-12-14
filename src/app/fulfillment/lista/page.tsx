@@ -132,6 +132,7 @@ export default function ListaSeparacaoPage() {
           ))}
         </div>
         <span className="text-xs text-zinc-500">Desmarque pedidos para tirar da lista.</span>
+        <Link href="/fulfillment/carrinho" className="rounded-lg border border-black px-3 py-2 text-sm font-semibold">✓ Confirmar separação</Link>
         <button onClick={() => window.print()} disabled={!selecionados.length}
           className="ml-auto flex items-center gap-2 rounded-lg bg-black px-4 py-2 text-sm font-bold text-white disabled:opacity-40">
           <Printer size={16} /> Imprimir

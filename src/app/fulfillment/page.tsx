@@ -174,6 +174,20 @@ export default function FulfillmentHub() {
         </Link>
 
         <Link
+          href="/fulfillment/carrinho"
+          className="flex items-center gap-4 rounded-2xl p-5 active:scale-[0.99] transition-transform"
+          style={{ background: 'linear-gradient(135deg,#0c2814,#0c0c10)', border: '1px solid #4ADE5055' }}
+        >
+          <div className="grid h-14 w-14 place-items-center rounded-xl" style={{ background: '#4ADE501a' }}>
+            <ShoppingCart size={28} color="#4ADE50" />
+          </div>
+          <div className="flex-1">
+            <div className="text-lg font-bold">Confirmar separação</div>
+            <div className="text-sm" style={{ color: '#a1a1aa' }}>Bipe ou tique o que já está no carrinho</div>
+          </div>
+        </Link>
+
+        <Link
           href="/fulfillment/picking"
           className="flex items-center gap-4 rounded-2xl p-5 active:scale-[0.99] transition-transform"
           style={{ background: 'linear-gradient(135deg,#062a31,#0c0c10)', border: '1px solid #00E5FF55' }}
@@ -182,8 +196,8 @@ export default function FulfillmentHub() {
             <PackageSearch size={28} color="#00E5FF" />
           </div>
           <div className="flex-1">
-            <div className="text-lg font-bold">Separar pedidos</div>
-            <div className="text-sm" style={{ color: '#a1a1aa' }}>Bipe os itens da fila</div>
+            <div className="text-lg font-bold">Bipagem · nota · etiqueta</div>
+            <div className="text-sm" style={{ color: '#a1a1aa' }}>Bipe o pedido do carrinho — NF e etiqueta saem sozinhas</div>
           </div>
           {data && data.pickQueue > 0 && <Badge n={data.pickQueue} color="#00E5FF" />}
         </Link>
