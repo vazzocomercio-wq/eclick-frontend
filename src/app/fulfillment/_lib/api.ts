@@ -81,6 +81,8 @@ export interface Operator { id: string; warehouse_id: string; user_id: string; r
 export interface ProductivityRow { userId: string; name: string | null; email: string | null; items: number; packs: number; mismatches: number; itemsPerHour: number | null }
 export interface Productivity { days: number; operators: ProductivityRow[] }
 
+export interface KitComponente { sku: string; name: string | null; qty: number; image_url: string | null }
+
 export interface PickTask {
   id: string
   fulfillment_order_id: string
@@ -96,6 +98,8 @@ export interface PickTask {
   location_seq?: number | null
   /** foto de capa do produto (1ª imagem do cadastro), pra identificação visual */
   image_url?: string | null
+  /** se o SKU é KIT: o que pegar avulso na prateleira (qty por 1 kit) */
+  components?: KitComponente[] | null
   order?: { reference?: string | null; channel?: string | null; customer?: { name?: string }; customerNickname?: string | null; accountLabel?: string | null; platform?: string | null; companyName?: string | null; pick_profile?: PickProfile | null } | null
 }
 
@@ -159,7 +163,7 @@ export interface BoardCard {
   /** apelido do comprador no marketplace */
   customerNickname?: string | null
   /** itens do pedido (SKU, nome, qtd, foto de capa) */
-  items?: Array<{ sku: string; title: string | null; qty: number; image_url: string | null }>
+  items?: Array<{ sku: string; title: string | null; qty: number; image_url: string | null; components?: KitComponente[] | null }>
   status: string
   /** motivo do bloqueio / cancelamento */
   blockReason?: string | null

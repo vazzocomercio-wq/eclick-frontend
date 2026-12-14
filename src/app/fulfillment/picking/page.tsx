@@ -282,6 +282,27 @@ function PickSession({ group, onExit, onChange }: { group: OrderGroup; onExit: (
               </div>
             </div>
 
+            {/* KIT: o que pegar avulso na prateleira se não houver o kit montado */}
+            {current.components && current.components.length > 0 && (
+              <div className="mt-3 rounded-xl p-2.5" style={{ background: '#18181b', border: '1px solid rgba(255,230,0,0.35)' }}>
+                <div className="mb-1.5 text-xs font-bold" style={{ color: '#FFE600' }}>
+                  KIT · {current.components.reduce((s, c) => s + c.qty, 0)} peças — se avulso, pegar:
+                </div>
+                <ul className="flex flex-col gap-1.5">
+                  {current.components.map((c) => (
+                    <li key={c.sku} className="flex items-center gap-2">
+                      <ProductThumb url={c.image_url} alt={c.name ?? c.sku} size={40} />
+                      <span className="shrink-0 text-base font-black tabular-nums">{c.qty * current.expected_qty}×</span>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-mono text-sm font-bold">{c.sku}</div>
+                        {c.name && <div className="truncate text-xs" style={{ color: '#a1a1aa' }}>{c.name}</div>}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             {/* Endereço de coleta (onde pegar) + capture-on-pick */}
             <div className="mt-3 flex items-center justify-between rounded-xl px-3 py-2"
               style={{ background: current.location_code ? 'rgba(0,229,255,0.10)' : '#18181b', border: `1px solid ${current.location_code ? 'rgba(0,229,255,0.4)' : 'rgba(255,255,255,0.08)'}` }}>
