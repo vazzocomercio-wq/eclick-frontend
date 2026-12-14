@@ -87,6 +87,19 @@ export type NotaMlStatus =
   | { status: 'erro'; erro: string }
   | { status: 'nao_se_aplica'; motivo: string }
 
+export interface SaidaPacote {
+  id: string; reference: string; channel: string | null; logisticType: string | null; account: string | null
+  customerName: string | null; itemsCount: number; deadline: string | null
+  tracking: string | null; labelPrintedAt: string | null; shipmentId: string | null
+  /** códigos que identificam o pacote na leitura (pedido, envio, rastreio) */
+  codes: string[]
+}
+export interface Romaneio {
+  id: string; created_at: string; created_by: string | null; destino: string | null; notes: string | null
+  packages: number; expected: number; fo_ids: string[]
+  pedidos: Array<{ id: string; reference: string; customer: string | null; logisticType: string | null; tracking: string | null }>
+}
+
 export interface KitComponente { sku: string; name: string | null; qty: number; image_url: string | null }
 
 export interface PickTask {
@@ -537,6 +550,11 @@ export const fulfillmentApi = {
   full: (days = 30) => api<FullData>(`/fulfillment/full?days=${days}`),
   pickQueue: (wid?: string) => api<PickTask[]>(`/fulfillment/pick-tasks/queue${wid ? `?warehouse_id=${wid}` : ''}`),
   /** Confirmar separação: marca/desmarca itens como "já no carrinho" */
+  // Saída / expedição (conferência de pacotes + romaneio)
+  saida: (wid?: string) => api<{ pacotes: SaidaPacote[]; total: number; generatedAt: string }>(`/fulfillment/saida${wid ? `?warehouse_id=${wid}` : ''}`),
+  confirmarSaida: (body: { foIds: string[]; expected?: number; destino?: string | null; notes?: string | null }) =>
+    api<{ ok: boolean; romaneioId: string | null; createdAt: string; pacotes: number; ignorados: number }>('/fulfillment/saida/confirmar', { method: 'POST', body: JSON.stringify(body) }),
+  romaneios: (limit = 20) => api<Romaneio[]>(`/fulfillment/saida/romaneios?limit=${limit}`),
   stageTasks: (taskIds: string[], staged = true) =>
     api<{ ok: boolean; count: number }>('/fulfillment/pick-tasks/stage', { method: 'POST', body: JSON.stringify({ taskIds, staged }) }),
   scanItem: (id: string, code: string) =>
