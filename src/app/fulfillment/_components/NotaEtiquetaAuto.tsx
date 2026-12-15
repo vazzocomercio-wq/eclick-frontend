@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Printer } from 'lucide-react'
 import { fulfillmentApi } from '../_lib/api'
-import { conectarQz, impressoraSalva, imprimirPdfEtiquetas } from '../_lib/qz'
+import Link from 'next/link'
+import { imprimirNaEtiquetadora } from '../_lib/qz'
 import { feedbackOk, feedbackError } from '../_lib/feedback'
 
 type Fase = 'emitindo' | 'imprimindo' | 'pronto' | 'erro'
@@ -18,7 +19,8 @@ type Fase = 'emitindo' | 'imprimindo' | 'pronto' | 'erro'
 export function NotaEtiquetaAuto({ foId, origem = 'conferencia', onPronto }: { foId: string; origem?: 'conferencia' | 'bipagem'; onPronto?: () => void }) {
   const [fase, setFase] = useState<Fase>('emitindo')
   const [texto, setTexto] = useState('Pedindo a nota fiscal ao Mercado Livre…')
-  const [label, setLabel] = useState<{ url: string | null; tracking: string | null; naTermica: boolean } | null>(null)
+  const [label, setLabel] = useState<{ url: string | null; tracking: string | null; naTermica: boolean; pdf: string | null; motivo: string | null } | null>(null)
+  const [reenviando, setReenviando] = useState(false)
   const rodando = useRef(false)
   const vivo = useRef(true)
   useEffect(() => () => { vivo.current = false }, [])
@@ -26,16 +28,12 @@ export function NotaEtiquetaAuto({ foId, origem = 'conferencia', onPronto }: { f
   const imprimir = useCallback(async () => {
     setFase('imprimindo')
     const r = await fulfillmentApi.printLabel(foId, origem)
-    let naTermica = false
-    const impressora = impressoraSalva()
-    if (r.pdfBase64 && impressora) {
-      try { await conectarQz(); await imprimirPdfEtiquetas(impressora, [r.pdfBase64]); naTermica = true }
-      catch { /* sem QZ → PDF */ }
-    }
+    const t = await imprimirNaEtiquetadora(r.pdfBase64)
+    const naTermica = t.ok
     if (!naTermica && r.labelUrl) window.open(r.labelUrl, '_blank')
-    setLabel({ url: r.labelUrl, tracking: r.trackingCode, naTermica })
+    setLabel({ url: r.labelUrl, tracking: r.trackingCode, naTermica, pdf: r.pdfBase64 ?? null, motivo: t.ok ? null : t.motivo })
     setFase('pronto')
-    setTexto(`${naTermica ? 'Etiqueta enviada para a impressora.' : 'Etiqueta gerada.'}${origem === 'bipagem' ? ' Cole no pacote e leve para a expedição.' : ''}`)
+    setTexto(`${naTermica ? `Etiqueta enviada para a impressora (${t.impressora}).` : 'Etiqueta gerada — abri o PDF.'}${origem === 'bipagem' ? ' Cole no pacote e leve para a expedição.' : ''}`)
     feedbackOk()
     onPronto?.()
   }, [foId, origem, onPronto])
@@ -79,6 +77,23 @@ export function NotaEtiquetaAuto({ foId, origem = 'conferencia', onPronto }: { f
           {label?.tracking && <div className="mt-0.5 font-mono text-xs" style={{ color: '#a1a1aa' }}>{label.tracking}</div>}
         </div>
       </div>
+      {fase === 'pronto' && label && !label.naTermica && label.motivo && (
+        <div className="rounded-xl p-3 text-xs" style={{ background: 'rgba(252,211,77,0.08)', border: '1px solid rgba(252,211,77,0.35)', color: '#fcd34d' }}>
+          <b>Não mandei para a etiquetadora:</b> {label.motivo}{' '}
+          <Link href="/fulfillment/etiquetas" className="font-bold underline">Configurar impressora</Link>
+          {label.pdf && (
+            <button disabled={reenviando} onClick={async () => {
+              setReenviando(true)
+              const t = await imprimirNaEtiquetadora(label.pdf)
+              setLabel({ ...label, naTermica: t.ok, motivo: t.ok ? null : t.motivo })
+              if (t.ok) { setTexto(`Etiqueta enviada para a impressora (${t.impressora}).`); feedbackOk() } else feedbackError()
+              setReenviando(false)
+            }} className="mt-2 block w-full rounded-lg py-2 font-bold disabled:opacity-50" style={{ background: '#18181b', color: '#00E5FF' }}>
+              {reenviando ? 'Enviando…' : 'Mandar para a etiquetadora de novo'}
+            </button>
+          )}
+        </div>
+      )}
       {fase === 'pronto' && label?.url && (
         <a href={label.url} target="_blank" rel="noreferrer" className="rounded-xl py-2.5 text-center text-sm font-bold" style={{ background: '#18181b', color: '#00E5FF' }}>
           {label.naTermica ? 'Abrir PDF da etiqueta' : 'Abrir / imprimir etiqueta'}

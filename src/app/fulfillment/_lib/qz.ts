@@ -148,3 +148,23 @@ export async function imprimirPdfEtiquetas(impressora: string, pdfsBase64: strin
   })
   await qz.print(config, pdfsBase64.map((data) => ({ type: 'pixel', format: 'pdf', flavor: 'base64', data })))
 }
+
+/** Etiqueta única na térmica: conecta no QZ, usa a impressora salva (ou acha a
+ *  etiquetadora sozinha e lembra) e imprime. Nunca lança — devolve o MOTIVO quando
+ *  não deu, pra tela dizer por que abriu o PDF em vez de imprimir calada. */
+export async function imprimirNaEtiquetadora(pdfBase64: string | null | undefined): Promise<{ ok: true; impressora: string } | { ok: false; motivo: string }> {
+  if (!pdfBase64) return { ok: false, motivo: 'o servidor não devolveu o arquivo da etiqueta.' }
+  try {
+    await conectarQz()
+    let imp = impressoraSalva()
+    if (!imp) {
+      imp = sugerirEtiquetadora(await listarImpressoras())
+      if (imp) salvarImpressora(imp)
+    }
+    if (!imp) return { ok: false, motivo: 'nenhuma etiquetadora escolhida neste computador. Escolha na tela Etiquetas.' }
+    await imprimirPdfEtiquetas(imp, [pdfBase64])
+    return { ok: true, impressora: imp }
+  } catch (e) {
+    return { ok: false, motivo: (e as Error)?.message || String(e) }
+  }
+}
