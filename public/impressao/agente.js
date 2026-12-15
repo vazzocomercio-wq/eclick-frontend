@@ -22,7 +22,8 @@ const WebSocket = require('ws')
 const qz = require('qz-tray')
 
 const DIR = __dirname
-const CFG = JSON.parse(fs.readFileSync(path.join(DIR, 'config.json'), 'utf8'))
+// o PowerShell grava UTF-8 com BOM — o JSON.parse não aceita
+const CFG = JSON.parse(fs.readFileSync(path.join(DIR, 'config.json'), 'utf8').replace(/^\uFEFF/, ''))
 const API = (CFG.api || 'https://eclick-backend-production-2a87.up.railway.app').replace(/\/$/, '')
 const H = { 'x-print-agent': CFG.codigo, 'content-type': 'application/json' }
 const LOG = path.join(DIR, 'agente.log')
@@ -142,4 +143,4 @@ async function main() {
 }
 
 process.on('unhandledRejection', (e) => log(`erro não tratado: ${(e && e.message) || e}`))
-main().catch((e) => { log(`FALHA: ${(e && e.message) || e}`); process.exit(1) })
+main().catch((e) => { log(`FALHA: ${(e && e.message) || e}`); process.exitCode = 1 })
