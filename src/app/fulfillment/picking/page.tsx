@@ -192,7 +192,8 @@ export default function PickingPage() {
                   <div className="mt-0.5 truncate text-sm" style={{ color: '#a1a1aa' }}>{g.customer || 'Cliente'} · {total} {total === 1 ? 'item' : 'itens'}{g.company ? ` · ${g.company}` : ''}</div>
                   <ul className="mt-1.5 flex flex-col gap-0.5">
                     {g.tasks.slice(0, 3).map((t) => (
-                      <li key={t.id} className="truncate text-xs">
+                      <li key={t.id} className="truncate text-xs" style={t.status === 'picked' ? { opacity: 0.5 } : undefined}>
+                        {t.status === 'picked' && <span style={{ color: '#4ADE50' }}>✓ </span>}
                         {t.location_code
                           ? <span className="font-mono font-semibold" style={{ color: '#00E5FF' }}>📍{t.location_code} </span>
                           : <span style={{ color: '#52525b' }}>📍— </span>}
