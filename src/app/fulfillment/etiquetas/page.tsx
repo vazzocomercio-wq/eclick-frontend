@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, RefreshCw, Printer, CheckCircle2, AlertTriangle, Clock, Inbox, Loader2, FileText, Square, CheckSquare, ShieldCheck } from 'lucide-react'
 import { fulfillmentApi, type EtiquetasData, type EtiquetaEnvio } from '../_lib/api'
+import { ToggleEstacao } from '../_components/EstacaoImpressao'
 import { conectarQz, listarImpressoras, impressoraSalva, salvarImpressora, sugerirEtiquetadora, imprimirPdfEtiquetas, baixarCertificadoQz } from '../_lib/qz'
 
 const platformColor = (p: string | null) => p === 'mercadolivre' ? '#FFE600' : p === 'shopee' ? '#EE4D2D' : '#a1a1aa'
@@ -126,6 +127,8 @@ export default function EtiquetasPage() {
           <RefreshCw size={18} color="#00E5FF" className={loading ? 'animate-spin' : ''} />
         </button>
       </header>
+
+      <ToggleEstacao />
 
       {/* Impressora */}
       <section className="rounded-2xl p-3" style={{ background: '#0c0c10', border: `1px solid ${qzOk ? 'rgba(74,222,80,0.3)' : 'rgba(252,211,77,0.35)'}` }}>

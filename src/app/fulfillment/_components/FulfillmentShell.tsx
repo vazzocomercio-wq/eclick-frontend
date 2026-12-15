@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { WifiOff, CloudUpload } from 'lucide-react'
 import { flushOutbox, outboxCount } from '../_lib/offline'
+import { EstacaoImpressao } from './EstacaoImpressao'
 
 /**
  * Casca full-screen do app do operador (mobile-first). Registra o service
@@ -50,6 +51,7 @@ export function FulfillmentShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-[100dvh]" style={{ background: '#09090b', color: '#fafafa' }}>
+      <EstacaoImpressao />
       {!online && (
         <div className="sticky top-0 z-50 flex items-center justify-center gap-2 py-2 text-sm font-semibold" style={{ background: '#F59E0B', color: '#1a1205' }}>
           <WifiOff size={16} /> Sem conexão — as ações ficam na fila e sincronizam ao voltar
