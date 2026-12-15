@@ -211,6 +211,6 @@ export const config = {
   // fulfillment-manifest/sw: o Chrome busca o manifesto SEM cookie — se o
   // middleware redireciona pro login, o app não instala (vira só atalho).
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|blog|auditoria-gratis|privacidade|termos|sitemap\\.xml|rss\\.xml|robots\\.txt|llms\\.txt|fulfillment-manifest\\.webmanifest|fulfillment-sw\\.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff2?|ttf|otf)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|blog|auditoria-gratis|privacidade|termos|sitemap\\.xml|rss\\.xml|robots\\.txt|llms\\.txt|fulfillment-manifest\\.webmanifest|fulfillment-sw\\.js|impressao/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff2?|ttf|otf)$).*)',
   ],
 }
