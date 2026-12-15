@@ -71,3 +71,39 @@ export function ToggleEstacao() {
     </label>
   )
 }
+
+/** Código do PROGRAMA DE IMPRESSÃO (computador da etiquetadora, sem navegador). */
+export function CodigoProgramaImpressao() {
+  const [codigo, setCodigo] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+  const [copiado, setCopiado] = useState(false)
+  async function gerar() {
+    if (!window.confirm('Gerar um código novo? O programa de impressão que usa o código antigo para de funcionar até receber o novo.')) return
+    setBusy(true); setErro(null)
+    try { setCodigo((await fulfillmentApi.printAgentCodigo()).codigo) }
+    catch (e) { setErro((e as Error).message) }
+    finally { setBusy(false) }
+  }
+  return (
+    <div className="rounded-2xl p-3 text-sm" style={{ background: '#0c0c10', border: '1px solid rgba(255,255,255,0.08)' }}>
+      <b>Programa de impressão</b>
+      <span className="block text-xs" style={{ color: '#a1a1aa' }}>Para o computador da etiquetadora imprimir as etiquetas do celular mesmo sem o e-Click aberto.</span>
+      {!codigo && (
+        <button disabled={busy} onClick={() => void gerar()} className="mt-2 rounded-lg px-3 py-2 text-xs font-bold disabled:opacity-50" style={{ background: '#18181b', color: '#00E5FF' }}>
+          {busy ? 'Gerando…' : 'Gerar código do programa'}
+        </button>
+      )}
+      {codigo && (
+        <div className="mt-2 flex flex-col gap-2">
+          <code className="block break-all rounded-lg p-2 text-[11px]" style={{ background: '#0a0a0e', color: '#fcd34d' }}>{codigo}</code>
+          <button onClick={() => { void navigator.clipboard.writeText(codigo).then(() => setCopiado(true)) }} className="rounded-lg px-3 py-2 text-xs font-bold" style={{ background: '#00E5FF', color: '#04222a' }}>
+            {copiado ? 'Copiado ✓' : 'Copiar código'}
+          </button>
+          <span className="text-[11px]" style={{ color: '#a1a1aa' }}>O código aparece só agora. Guarde ou use na instalação; se perder, gere outro.</span>
+        </div>
+      )}
+      {erro && <span className="mt-2 block text-xs" style={{ color: '#f87171' }}>{erro}</span>}
+    </div>
+  )
+}

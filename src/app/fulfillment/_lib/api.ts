@@ -601,6 +601,7 @@ export const fulfillmentApi = {
     api<{ jobs: Array<{ id: string; reference: string | null; trackingCode: string | null; createdAt: string; pdfBase64: string }> }>('/fulfillment/print-jobs/proximos'),
   printJobResultado: (id: string, body: { ok: boolean; erro?: string | null; impressora?: string | null }) =>
     api<{ ok: boolean }>(`/fulfillment/print-jobs/${id}/resultado`, { method: 'POST', body: JSON.stringify(body) }),
+  printAgentCodigo: () => api<{ codigo: string }>('/fulfillment/print-agent/codigo', { method: 'POST' }),
   printJobReenviar: (id: string) => api<{ ok: boolean }>(`/fulfillment/print-jobs/${id}/reenviar`, { method: 'POST' }),
   printJobStatus: (id: string) =>
     api<{ id: string; status: 'pending' | 'printing' | 'done' | 'error'; error: string | null; printer: string | null; estacaoOnline: boolean }>(`/fulfillment/print-jobs/${id}`),

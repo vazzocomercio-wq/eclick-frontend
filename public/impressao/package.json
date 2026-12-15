@@ -1,0 +1,9 @@
+{
+  "name": "eclick-impressao",
+  "version": "1.0.0",
+  "private": true,
+  "description": "e-Click — programa de impressão de etiquetas (fila do celular -> etiquetadora via QZ Tray)",
+  "main": "agente.js",
+  "scripts": { "start": "node agente.js", "teste": "node agente.js --teste" },
+  "dependencies": { "qz-tray": "2.2.4", "ws": "^8.18.0" }
+}
