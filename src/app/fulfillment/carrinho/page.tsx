@@ -7,7 +7,7 @@ import { Scanner } from '../_components/Scanner'
 import { ProductThumb } from '../_components/ProductThumb'
 import { fulfillmentApi, type PickTask } from '../_lib/api'
 import { feedbackOk, feedbackError, feedbackDone } from '../_lib/feedback'
-import { chavePacote, refPacote } from '../_lib/pacote'
+import { chavePacote, refPacote, lerVerItens, salvarVerItens, mostraItem, type VerItens } from '../_lib/pacote'
 
 /**
  * CONFIRMAR SEPARAÇÃO — passo entre a lista impressa e a bipagem.
@@ -45,6 +45,7 @@ export default function CarrinhoPage() {
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null)
   const [janela, setJanela] = useState<Janela>('hoje')
   const [busy, setBusy] = useState(false)
+  const [ver, setVer] = useState<VerItens>(lerVerItens)
 
   const load = useCallback(async () => {
     try { setTasks(await fulfillmentApi.pickQueue(localStorage.getItem(WID_KEY) ?? undefined)); setErr(null) }
@@ -55,7 +56,8 @@ export default function CarrinhoPage() {
   const pedidos = useMemo<Pedido[]>(() => {
     const map = new Map<string, Pedido>()
     for (const t of tasks ?? []) {
-      if (t.status !== 'pending' && t.status !== 'in_progress') continue
+      // 'picked' = já bipado de outro pedido da mesma caixa: aparece (filtro Tudo), não conta
+      if (t.status !== 'pending' && t.status !== 'in_progress' && t.status !== 'picked') continue
       const k = chavePacote(t)
       const p = map.get(k) ?? { foId: t.fulfillment_order_id, ref: t.order?.reference ?? t.fulfillment_order_id.slice(0, 8), pedidos: 1, cliente: t.order?.customer?.name ?? 'Cliente', prazo: t.sla_deadline, tasks: [] }
       p.tasks.push(t)
@@ -63,11 +65,12 @@ export default function CarrinhoPage() {
       map.set(k, p)
     }
     for (const p of map.values()) { const r = refPacote(p.tasks); p.ref = r.ref; p.pedidos = r.pedidos }
-    const arr = [...map.values()].sort((a, b) => (a.prazo ?? '9999').localeCompare(b.prazo ?? '9999'))
+    const arr = [...map.values()].filter((p) => p.tasks.some((t) => t.status !== 'picked')).sort((a, b) => (a.prazo ?? '9999').localeCompare(b.prazo ?? '9999'))
     return janela === 'hoje' ? arr.filter((p) => ehHoje(p.prazo)) : arr
   }, [tasks, janela])
 
-  const completos = pedidos.filter((p) => p.tasks.every((t) => t.staged_at)).length
+  const aSeparar = (p: Pedido) => p.tasks.filter((t) => t.status !== 'picked')
+  const completos = pedidos.filter((p) => aSeparar(p).every((t) => t.staged_at)).length
 
   async function marcar(ids: string[], staged: boolean) {
     if (!ids.length) return
@@ -84,7 +87,7 @@ export default function CarrinhoPage() {
     try {
       const cs = candidatos(code)
       const bate = (t: PickTask) => cs.includes(norm(t.sku)) || (!!t.expected_barcode && cs.includes(norm(t.expected_barcode)))
-      const todos = pedidos.flatMap((p) => p.tasks).filter(bate)
+      const todos = pedidos.flatMap(aSeparar).filter(bate)
       const alvo = todos.find((t) => !t.staged_at)
       if (!alvo) {
         feedbackError()
@@ -93,7 +96,7 @@ export default function CarrinhoPage() {
       }
       await marcar([alvo.id], true)
       const ped = pedidos.find((p) => p.tasks.some((t) => t.id === alvo.id))
-      const fechou = ped ? ped.tasks.every((t) => t.id === alvo.id || t.staged_at) : false
+      const fechou = ped ? aSeparar(ped).every((t) => t.id === alvo.id || t.staged_at) : false
       if (fechou) feedbackDone(); else feedbackOk()
       setMsg({ ok: true, t: `${alvo.expected_qty}× ${alvo.sku} → pedido #${ped?.ref ?? ''}${fechou ? ' · pedido completo no carrinho ✓' : ''}` })
     } finally { setBusy(false) }
@@ -126,6 +129,14 @@ export default function CarrinhoPage() {
         </div>
       </div>
 
+      <div className="flex overflow-hidden rounded-xl text-sm font-semibold" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>
+          {(['tudo', 'separar'] as VerItens[]).map((v) => (
+            <button key={v} onClick={() => { setVer(v); salvarVerItens(v) }} className="min-h-11 flex-1 px-2" style={{ background: ver === v ? '#00E5FF1f' : '#0c0c10', color: ver === v ? '#00E5FF' : '#a1a1aa' }}>
+              {v === 'tudo' ? 'Tudo' : 'Só a separar'}
+            </button>
+          ))}
+        </div>
+
       <Scanner onScan={onScan} disabled={busy} hint="Bipe o produto que entrou no carrinho" />
       {msg && <div className="rounded-xl p-3 text-center text-sm font-semibold" style={{ background: msg.ok ? 'rgba(74,222,80,0.10)' : 'rgba(239,68,68,0.12)', color: msg.ok ? '#4ADE50' : '#f87171' }}>{msg.t}</div>}
       {err && <div className="rounded-xl p-3 text-sm" style={{ background: 'rgba(239,68,68,0.10)', color: '#f87171' }}>{err}</div>}
@@ -140,7 +151,7 @@ export default function CarrinhoPage() {
 
       <ul className="flex flex-col gap-2">
         {pedidos.map((p) => {
-          const ok = p.tasks.every((t) => t.staged_at)
+          const ok = aSeparar(p).every((t) => t.staged_at)
           return (
             <li key={p.foId} className="rounded-2xl p-3" style={{ background: ok ? '#0c2814' : '#0c0c10', border: `1px solid ${ok ? '#4ADE5055' : 'rgba(255,255,255,0.08)'}` }}>
               <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -149,10 +160,20 @@ export default function CarrinhoPage() {
                 <span className="min-w-0 flex-1 truncate text-sm" style={{ color: '#a1a1aa' }}>{p.cliente}</span>
                 {ok
                   ? <span className="flex items-center gap-1 text-xs font-bold" style={{ color: '#4ADE50' }}><ShoppingCart size={14} /> no carrinho</span>
-                  : <button onClick={() => void marcar(p.tasks.filter((t) => !t.staged_at).map((t) => t.id), true)} className="min-h-9 rounded-lg px-2.5 text-xs font-bold" style={{ background: '#18181b', color: '#00E5FF' }}>Marcar pedido todo</button>}
+                  : <button onClick={() => void marcar(aSeparar(p).filter((t) => !t.staged_at).map((t) => t.id), true)} className="min-h-9 rounded-lg px-2.5 text-xs font-bold" style={{ background: '#18181b', color: '#00E5FF' }}>Marcar pedido todo</button>}
               </div>
               <ul className="flex flex-col gap-1.5">
-                {p.tasks.map((t) => (
+                {p.tasks.filter((t) => mostraItem(t, ver)).map((t) => t.status === 'picked' ? (
+                  <li key={t.id} className="flex items-center gap-2.5 rounded-xl p-1.5 opacity-50">
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md" style={{ background: '#4ADE50' }}><Check size={18} color="#06210d" strokeWidth={3} /></span>
+                    <ProductThumb url={t.image_url} alt={t.title ?? t.sku} size={44} />
+                    <span className="shrink-0 text-lg font-black tabular-nums">{t.expected_qty}×</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-mono text-sm font-bold">{t.sku}</span>
+                      <span className="block truncate text-xs font-semibold" style={{ color: '#4ADE50' }}>✓ já separado — vai na mesma caixa</span>
+                    </span>
+                  </li>
+                ) : (
                   <li key={t.id}>
                     <button onClick={() => void marcar([t.id], !t.staged_at)} className="flex w-full items-center gap-2.5 rounded-xl p-1.5 text-left" style={{ background: t.staged_at ? 'rgba(74,222,80,0.08)' : 'transparent' }}>
                       <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md" style={{ border: `2px solid ${t.staged_at ? '#4ADE50' : '#52525b'}`, background: t.staged_at ? '#4ADE50' : 'transparent' }}>

@@ -9,7 +9,7 @@ import { ProductThumb } from '../_components/ProductThumb'
 import { NotaEtiquetaAuto } from '../_components/NotaEtiquetaAuto'
 import { fulfillmentApi, ApiError, type PickTask } from '../_lib/api'
 import { sendOrQueue } from '../_lib/offline'
-import { chavePacote, refPacote } from '../_lib/pacote'
+import { chavePacote, refPacote, lerVerItens, salvarVerItens, mostraItem, type VerItens } from '../_lib/pacote'
 import { feedbackOk, feedbackError, feedbackDone } from '../_lib/feedback'
 
 const WID_KEY = 'eclick_fulfillment_wid'
@@ -49,6 +49,7 @@ export default function PickingPage() {
   const [janela, setJanela] = useState<'hoje' | 'proximos' | 'todos'>('hoje')
   // passo "Confirmar separação": por padrão a bipagem mostra só pedidos com TODOS os itens no carrinho
   const [soCarrinho, setSoCarrinho] = useState(true)
+  const [ver, setVer] = useState<VerItens>(lerVerItens)
   const [err, setErr] = useState<string | null>(null)
 
   const wid = typeof window !== 'undefined' ? localStorage.getItem(WID_KEY) : null
@@ -129,6 +130,15 @@ export default function PickingPage() {
           </button>
         </div>
       )}
+      {groups.length > 0 && (
+        <div className="flex overflow-hidden rounded-xl text-sm font-semibold" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>
+          {(['tudo', 'separar'] as VerItens[]).map((v) => (
+            <button key={v} onClick={() => { setVer(v); salvarVerItens(v) }} className="min-h-11 flex-1 px-2" style={{ background: ver === v ? '#00E5FF1f' : '#0c0c10', color: ver === v ? '#00E5FF' : '#a1a1aa' }}>
+              {v === 'tudo' ? 'Tudo' : 'Só a separar'}
+            </button>
+          ))}
+        </div>
+      )}
       {groups.length > 0 && soCarrinho && prontos.length === 0 && (
         <div className="rounded-xl p-4 text-center text-sm" style={{ background: '#0c0c10', border: '1px solid rgba(255,255,255,0.08)', color: '#a1a1aa' }}>
           Nenhum pedido confirmado no carrinho ainda.{' '}
@@ -167,6 +177,7 @@ export default function PickingPage() {
           const hoje = ehHoje(prazoDo(g))
           const divisor = gi === 0 || ehHoje(prazoDo(arr[gi - 1])) !== hoje
           const total = g.tasks.length
+          const itensVis = g.tasks.filter((t) => mostraItem(t, ver))
           const done = g.tasks.filter((t) => t.status === 'picked').length
           const late = g.tasks.some((t) => t.sla_deadline && t.status !== 'picked' && new Date(t.sla_deadline).getTime() < Date.now())
           return (
@@ -191,7 +202,7 @@ export default function PickingPage() {
                   </div>
                   <div className="mt-0.5 truncate text-sm" style={{ color: '#a1a1aa' }}>{g.customer || 'Cliente'} · {total} {total === 1 ? 'item' : 'itens'}{g.company ? ` · ${g.company}` : ''}</div>
                   <ul className="mt-1.5 flex flex-col gap-0.5">
-                    {g.tasks.slice(0, 3).map((t) => (
+                    {itensVis.slice(0, 3).map((t) => (
                       <li key={t.id} className="truncate text-xs" style={t.status === 'picked' ? { opacity: 0.5 } : undefined}>
                         {t.status === 'picked' && <span style={{ color: '#4ADE50' }}>✓ </span>}
                         {t.location_code
@@ -202,7 +213,7 @@ export default function PickingPage() {
                         {t.title ? <span style={{ color: '#71717a' }}> · {t.title}</span> : null}
                       </li>
                     ))}
-                    {g.tasks.length > 3 && <li className="text-xs" style={{ color: '#52525b' }}>+{g.tasks.length - 3} produto(s)</li>}
+                    {itensVis.length > 3 && <li className="text-xs" style={{ color: '#52525b' }}>+{itensVis.length - 3} produto(s)</li>}
                   </ul>
                 </div>
                 <div className="shrink-0 text-sm font-semibold tabular-nums" style={{ color: done === total ? '#4ADE50' : '#71717a' }}>{done}/{total}</div>
