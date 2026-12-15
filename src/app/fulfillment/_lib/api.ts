@@ -593,9 +593,17 @@ export const fulfillmentApi = {
   /** NF-e do pedido ML pelo emissor do ML: pede a emissão (se faltar) e devolve a situação */
   notaMl: (fulfillmentOrderId: string) =>
     api<NotaMlStatus>(`/fulfillment/orders/${fulfillmentOrderId}/nf-ml`, { method: 'POST' }),
-  printLabel: (fulfillmentOrderId: string, origem: 'conferencia' | 'bipagem' = 'conferencia') =>
-    api<{ ok: boolean; format: string; trackingCode: string | null; labelUrl: string | null; pdfBase64?: string | null }>(
-      '/fulfillment/shipment-labels/print', { method: 'POST', body: JSON.stringify({ fulfillmentOrderId, origem }) }),
+  printLabel: (fulfillmentOrderId: string, origem: 'conferencia' | 'bipagem' = 'conferencia', remoto = false) =>
+    api<{ ok: boolean; format: string; trackingCode: string | null; labelUrl: string | null; pdfBase64?: string | null; jobId?: string | null; estacaoOnline?: boolean }>(
+      '/fulfillment/shipment-labels/print', { method: 'POST', body: JSON.stringify({ fulfillmentOrderId, origem, remoto }) }),
+  /** Fila de impressão remota (celular → computador da etiquetadora) */
+  printJobsProximos: () =>
+    api<{ jobs: Array<{ id: string; reference: string | null; trackingCode: string | null; createdAt: string; pdfBase64: string }> }>('/fulfillment/print-jobs/proximos'),
+  printJobResultado: (id: string, body: { ok: boolean; erro?: string | null; impressora?: string | null }) =>
+    api<{ ok: boolean }>(`/fulfillment/print-jobs/${id}/resultado`, { method: 'POST', body: JSON.stringify(body) }),
+  printJobReenviar: (id: string) => api<{ ok: boolean }>(`/fulfillment/print-jobs/${id}/reenviar`, { method: 'POST' }),
+  printJobStatus: (id: string) =>
+    api<{ id: string; status: 'pending' | 'printing' | 'done' | 'error'; error: string | null; printer: string | null; estacaoOnline: boolean }>(`/fulfillment/print-jobs/${id}`),
   etiquetas: () => api<EtiquetasData>('/fulfillment/etiquetas'),
   imprimirEtiqueta: (externalOrderId: string) =>
     api<EtiquetaImpressa>('/fulfillment/etiquetas/imprimir', { method: 'POST', body: JSON.stringify({ externalOrderId }) }),
