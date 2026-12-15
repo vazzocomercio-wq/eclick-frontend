@@ -134,6 +134,7 @@ function WaveBuilder({ wid, onCancel, onCreated }: { wid: string | null; onCance
         const tasks = await fulfillmentApi.pickQueue(wid ?? undefined)
         const map = new Map<string, Candidate>()
         for (const t of tasks as PickTask[]) {
+          if (t.status === 'picked') continue // item já bipado de outro pedido da mesma caixa
           const c = map.get(t.fulfillment_order_id) ?? {
             foId: t.fulfillment_order_id,
             reference: t.order?.reference ?? t.fulfillment_order_id.slice(0, 8),

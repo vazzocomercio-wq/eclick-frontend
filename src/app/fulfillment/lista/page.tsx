@@ -49,6 +49,8 @@ export default function ListaSeparacaoPage() {
   const [err, setErr] = useState<string | null>(null)
   const [modo, setModo] = useState<Modo>('pedido')
   const [filtro, setFiltro] = useState<Filtro>('hoje')
+  // tudo = a caixa inteira (inclui o que já foi bipado); separar = só o que falta pegar
+  const [ver, setVer] = useState<'tudo' | 'separar'>('tudo')
   const [fora, setFora] = useState<Set<string>>(new Set()) // pedidos desmarcados
   const [agora] = useState(() => new Date())
 
@@ -135,6 +137,13 @@ export default function ListaSeparacaoPage() {
             </button>
           ))}
         </div>
+        <div className="flex overflow-hidden rounded-lg border border-zinc-300 text-sm font-semibold">
+          {(['tudo', 'separar'] as const).map((v) => (
+            <button key={v} onClick={() => setVer(v)} className={`px-3 py-2 ${ver === v ? 'bg-black text-white' : 'bg-white'}`}>
+              {v === 'tudo' ? 'Tudo' : 'Só a separar'}
+            </button>
+          ))}
+        </div>
         <span className="text-xs text-zinc-500">Desmarque pedidos para tirar da lista.</span>
         <Link href="/fulfillment/carrinho" className="rounded-lg border border-black px-3 py-2 text-sm font-semibold">✓ Confirmar separação</Link>
         <button onClick={() => window.print()} disabled={!selecionados.length}
@@ -182,17 +191,18 @@ export default function ListaSeparacaoPage() {
                   </div>
                   <table className="w-full text-sm">
                     <tbody>
-                      {p.tasks.map((t) => (
+                      {p.tasks.filter((t) => ver === 'tudo' || t.status !== 'picked').map((t) => (
                         <Fragment key={t.id}>
-                        <tr className={`${t.components?.length ? '' : 'border-b border-zinc-200 last:border-0'}`}>
+                        <tr className={`${t.components?.length ? '' : 'border-b border-zinc-200 last:border-0'} ${t.status === 'picked' ? 'opacity-50' : ''}`}>
                           <td className="w-[58px] p-1.5"><Foto url={t.image_url} /></td>
                           <td className="w-[90px] px-1 font-mono text-xs font-bold">{t.location_code ?? '—'}</td>
                           <td className="px-1 py-1.5">
                             <div className="font-mono text-sm font-bold">{t.sku}{t.components?.length ? <span className="ml-1.5 rounded bg-black px-1 font-sans text-[10px] font-bold text-white">KIT · {t.components.reduce((s, c) => s + c.qty, 0)} peças</span> : null}</div>
                             <div className="text-xs leading-snug text-zinc-700">{t.title}</div>
+                            {t.status === 'picked' && <div className="text-[11px] font-bold">✓ JÁ SEPARADO — vai na mesma caixa</div>}
                           </td>
                           <td className="w-[56px] px-1 text-center text-lg font-black tabular-nums">{t.expected_qty}×</td>
-                          <td className="w-[36px] p-1.5"><span className="inline-block h-5 w-5 border-2 border-black" /></td>
+                          <td className="w-[36px] p-1.5">{t.status === 'picked' ? <span className="text-lg font-black">✓</span> : <span className="inline-block h-5 w-5 border-2 border-black" />}</td>
                         </tr>
                         {t.components?.map((c, ci) => (
                           <tr key={c.sku} className={ci === t.components!.length - 1 ? 'border-b border-zinc-200' : ''}>
