@@ -7,6 +7,7 @@ import { Scanner } from '../_components/Scanner'
 import { CameraCapture } from '../_components/CameraCapture'
 import { ProductThumb } from '../_components/ProductThumb'
 import { NotaEtiquetaAuto } from '../_components/NotaEtiquetaAuto'
+import { EtiquetasProntas } from '../_components/EtiquetasProntas'
 import { fulfillmentApi, ApiError, type PickTask } from '../_lib/api'
 import { sendOrQueue } from '../_lib/offline'
 import { chavePacote, refPacote, lerVerItens, salvarVerItens, mostraItem, type VerItens } from '../_lib/pacote'
@@ -115,6 +116,8 @@ export default function PickingPage() {
       {err && <ErrBox msg={err} />}
 
       {loading && <SkeletonList />}
+
+      <EtiquetasProntas />
 
       {!loading && groups.length === 0 && !err && (
         <Empty icon={<PackageSearch size={30} color="#52525b" />} text="Nenhum pedido na fila de separação." />
