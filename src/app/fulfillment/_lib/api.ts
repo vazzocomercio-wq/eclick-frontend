@@ -136,6 +136,12 @@ export interface FullData { days: number; counts: Record<FullEtapa, number>; ord
 
 export type PickProfile = 'single' | 'mono_multi' | 'multi'
 
+export interface NotaAguardando {
+  foId: string; reference: string; cliente: string | null
+  nfStatus: 'autorizada' | 'pendente' | 'erro'; numero: string | null; erro: string | null
+  conferidaEm: string | null; prazo: string | null
+}
+
 export interface PackTask {
   id: string
   fulfillment_order_id: string
@@ -582,6 +588,8 @@ export const fulfillmentApi = {
       `/fulfillment/pack-tasks/${id}/photo`, { method: 'POST', body: JSON.stringify({ imageBase64, mimeType }) }),
   packComplete: (id: string) => api<{ ok: boolean }>(`/fulfillment/pack-tasks/${id}/complete`, { method: 'POST' }),
 
+  /** Caixas ML separadas esperando nota/etiqueta (o servidor confere as notas a cada 3 min) */
+  notasMlAguardando: (wid?: string) => api<NotaAguardando[]>(`/fulfillment/nf-ml/aguardando${wid ? `?warehouse_id=${wid}` : ''}`),
   /** NF-e do pedido ML pelo emissor do ML: pede a emissão (se faltar) e devolve a situação */
   notaMl: (fulfillmentOrderId: string) =>
     api<NotaMlStatus>(`/fulfillment/orders/${fulfillmentOrderId}/nf-ml`, { method: 'POST' }),
