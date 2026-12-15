@@ -7,7 +7,7 @@ import { Scanner } from '../_components/Scanner'
 import { CameraCapture } from '../_components/CameraCapture'
 import { fulfillmentApi, ApiError, type PackTask } from '../_lib/api'
 import { feedbackOk, feedbackError, feedbackDone } from '../_lib/feedback'
-import { conectarQz, impressoraSalva, imprimirPdfEtiquetas } from '../_lib/qz'
+import { imprimirNaEtiquetadora } from '../_lib/qz'
 
 const WID_KEY = 'eclick_fulfillment_wid'
 
@@ -156,12 +156,9 @@ function PackSession({ task, onExit }: { task: PackTask; onExit: () => void }) {
     try {
       const r = await fulfillmentApi.printLabel(task.fulfillment_order_id)
       // térmica pelo QZ Tray (mesma impressora salva na tela de Etiquetas); sem ela, abre o PDF
-      let naTermica = false
-      const impressora = impressoraSalva()
-      if (r.pdfBase64 && impressora) {
-        try { await conectarQz(); await imprimirPdfEtiquetas(impressora, [r.pdfBase64]); naTermica = true }
-        catch { /* cai pro PDF */ }
-      }
+      const t = await imprimirNaEtiquetadora(r.pdfBase64)
+      const naTermica = t.ok
+      if (!t.ok) setMsg(`Abri o PDF — não mandei para a etiquetadora: ${t.motivo}`)
       setLabel({ url: r.labelUrl, tracking: r.trackingCode, format: r.format, naTermica })
       if (!naTermica && r.labelUrl) window.open(r.labelUrl, '_blank')
       feedbackOk()
