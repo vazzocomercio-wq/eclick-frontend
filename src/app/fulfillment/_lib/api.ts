@@ -77,7 +77,7 @@ export interface FluxoFiscalSettings {
 
 export type OperatorRole = 'picker' | 'packer' | 'supervisor' | 'admin'
 export interface OrgMember { user_id: string; org_role: string; email: string | null; name: string | null }
-export interface Operator { id: string; warehouse_id: string; user_id: string; role: OperatorRole; is_active: boolean; email: string | null; name: string | null }
+export interface Operator { id: string; warehouse_id: string; user_id: string; role: OperatorRole; is_active: boolean; operator_code?: string | null; email: string | null; name: string | null }
 export interface ProductivityRow { userId: string; name: string | null; email: string | null; items: number; packs: number; mismatches: number; itemsPerHour: number | null }
 export interface Productivity { days: number; operators: ProductivityRow[] }
 
@@ -477,7 +477,7 @@ export const fulfillmentApi = {
   operators: (wid?: string) => api<Operator[]>(`/fulfillment/operators${wid ? `?warehouse_id=${wid}` : ''}`),
   addOperator: (body: { warehouseId: string; userId: string; role: OperatorRole }) =>
     api<{ ok: boolean; id?: string }>('/fulfillment/operators', { method: 'POST', body: JSON.stringify(body) }),
-  updateOperator: (id: string, patch: { role?: OperatorRole; is_active?: boolean }) =>
+  updateOperator: (id: string, patch: { role?: OperatorRole; is_active?: boolean; operator_code?: string | null }) =>
     api<{ ok: boolean }>(`/fulfillment/operators/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
   removeOperator: (id: string) => api<{ ok: boolean }>(`/fulfillment/operators/${id}`, { method: 'DELETE' }),
   productivity: (days?: number, wid?: string) =>

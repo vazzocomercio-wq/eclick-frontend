@@ -62,6 +62,15 @@ export function TeamSheet({ warehouseId, onClose }: { warehouseId: string | null
     catch (e) { setErr((e as Error).message) }
   }
 
+  async function changeCode(o: Operator, valor: string, campo: HTMLInputElement) {
+    const code = valor.trim().toUpperCase() || null
+    campo.value = code ?? ''
+    if (code === (o.operator_code ?? null)) return
+    setErr(null)
+    try { await fulfillmentApi.updateOperator(o.id, { operator_code: code }); setOps((p) => p.map((x) => x.id === o.id ? { ...x, operator_code: code } : x)) }
+    catch (e) { setErr((e as Error).message); campo.value = o.operator_code ?? '' }
+  }
+
   const opUserIds = new Set(ops.map((o) => o.user_id))
   const availableMembers = members.filter((m) => !opUserIds.has(m.user_id))
 
@@ -117,12 +126,17 @@ export function TeamSheet({ warehouseId, onClose }: { warehouseId: string | null
             {/* lista de operadores */}
             <div className="flex flex-col gap-2">
               {ops.length === 0 && <p className="text-sm" style={{ color: '#71717a' }}>Nenhum operador cadastrado neste CD.</p>}
+              {ops.length > 0 && <p className="text-xs" style={{ color: '#71717a' }}>O código sai impresso na lateral da etiqueta de envio de quem fez a operação. Sem código, a etiqueta sai sem ele.</p>}
               {ops.map((o) => (
                 <div key={o.id} className="flex items-center gap-3 rounded-xl p-3" style={{ background: '#0c0c10' }}>
                   <div className="flex-1 min-w-0">
                     <div className="truncate text-sm font-semibold">{o.name || o.email || o.user_id.slice(0, 8)}</div>
                     {o.email && o.name && <div className="truncate text-xs" style={{ color: '#71717a' }}>{o.email}</div>}
                   </div>
+                  <input defaultValue={o.operator_code ?? ''} placeholder="Código" maxLength={10} aria-label={`Código de ${o.name || o.email || 'operador'}`}
+                    onBlur={(e) => void changeCode(o, e.target.value, e.target)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
+                    className="w-20 rounded-lg px-2 py-1 text-center text-xs font-semibold uppercase outline-none" style={{ background: '#18181b', color: '#fafafa', border: '1px solid rgba(255,255,255,0.12)' }} />
                   <select value={o.role} onChange={(e) => changeRole(o.id, e.target.value as OperatorRole)} className="rounded-lg px-2 py-1 text-xs font-semibold outline-none" style={{ background: '#18181b', color: roleColor(o.role), border: `1px solid ${roleColor(o.role)}44` }}>
                     {ROLES.map((r) => <option key={r.key} value={r.key} style={{ color: '#fff' }}>{r.label}</option>)}
                   </select>
