@@ -4342,7 +4342,7 @@ function SchedulerCard() {
 // Endereçamento físico da print farm — mesma gramática do gerador
 // vazzo-produtos-3d/fabrica/galpao-24m/geom24.py: R{estante}-N{nível}-{lado}-{posição}.
 // Galpão de 24 × 3,85 m: corredor único com estantes nas duas paredes. R01 = a mais perto do portão,
-// R04 = a mais perto da escada; lado A = parede DIREITA de quem entra, lado B = esquerda;
+// R04 = a mais perto da escada; lados A e B = uma parede cada (qual é qual: a confirmar com o dono);
 // 3 níveis; 4 posições por prateleira, 01 = lado do portão.
 // O endereço é da POSIÇÃO; a máquina é quem se move (campo farm_slot da impressora).
 const FARM_RACKS = ['R01', 'R02', 'R03', 'R04'] as const
@@ -4351,7 +4351,6 @@ const FARM_SIDES = ['A', 'B'] as const
 const FARM_SLOTS_PER_SHELF = 4
 type FarmRack = typeof FARM_RACKS[number]; type FarmLevel = typeof FARM_LEVELS[number]; type FarmSide = typeof FARM_SIDES[number]
 const FARM_RACK_LABEL: Record<FarmRack, string> = { R01: 'Estante R01 · perto do portão', R02: 'Estante R02', R03: 'Estante R03', R04: 'Estante R04 · perto da escada' }
-const FARM_SIDE_WALL: Record<FarmSide, string> = { A: 'parede da direita', B: 'parede da esquerda' }   // de quem entra pelo portão
 const FARM_LEVEL_USE: Record<FarmLevel, string> = { 1: 'baixo', 2: 'meio', 3: 'alto' }
 interface FarmPosition { end: string; rack: FarmRack; corr: FarmSide; nivel: FarmLevel; pos: number }
 function farmPositions(): FarmPosition[] {
@@ -4643,7 +4642,7 @@ function FarmMapPanel() {
               <Layers size={14} className="text-cyan-400" />
               <span className="text-sm font-extrabold text-white">{FARM_RACK_LABEL[rack]}</span>
               <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold" style={{ background: 'rgba(0,229,255,0.08)', color: '#a5f3fc' }}>{rackPrinters.length} impressora{rackPrinters.length === 1 ? '' : 's'}</span>
-              {compactCard && <span className="text-[11px]" style={{ color: '#a1a1aa' }}><b style={{ color: '#00E5FF' }}>LADO A</b> {FARM_SIDE_WALL.A} · <b style={{ color: '#00E5FF' }}>LADO B</b> {FARM_SIDE_WALL.B}</span>}
+              {compactCard && <span className="text-[11px]" style={{ color: '#a1a1aa' }}><b style={{ color: '#00E5FF' }}>LADO A</b> · <b style={{ color: '#00E5FF' }}>LADO B</b></span>}
               <div className="ml-auto flex items-center gap-1.5 text-[10px]" style={{ color: '#71717a' }}>Utilização: <b style={{ color: '#fafafa' }}>{rackUtil}%</b><div className="h-1.5 w-24 overflow-hidden rounded-full" style={{ background: '#0a0a0e', border: '1px solid #1a1a1f' }}><div className="h-full" style={{ width: `${rackUtil}%`, background: '#00E5FF' }} /></div></div>
             </div>
             {/* cabeçalho dos lados */}
@@ -4652,7 +4651,7 @@ function FarmMapPanel() {
               {sides.map(side => (
                 <div key={side} className="flex flex-wrap items-center gap-2 text-[10px]">
                   <span className="rounded px-1.5 py-0.5 font-bold" style={{ background: 'rgba(0,229,255,0.10)', color: '#00E5FF' }}>LADO {side}</span>
-                  <span style={{ color: '#71717a' }}>{FARM_SIDE_WALL[side]} · visto do corredor: <b style={{ color: '#a1a1aa' }}>{side === 'A' ? '04 ← 01' : '01 → 04'}</b></span>
+                  <span style={{ color: '#71717a' }}>posições <b style={{ color: '#a1a1aa' }}>{side === 'A' ? '04 ← 01' : '01 → 04'}</b></span>
                 </div>
               ))}
             </div>}
@@ -4719,7 +4718,7 @@ function FarmMapPanel() {
       {/* barra de filtros: aparece com o mouse, some sozinha */}
       <div className="flex flex-wrap items-center gap-2 px-5 py-2 transition-opacity duration-300" style={{ background: '#111114', borderBottom: '1px solid #1f1f24', opacity: barVisible ? 1 : 0, pointerEvents: barVisible ? 'auto' : 'none' }}>
         <FilterSeg label="Estante" value={fRack} onChange={v => setFRack(v as 'todas' | FarmRack)} options={[['todas', 'Todas'], ...FARM_RACKS.map((r): [string, string] => [r, r])]} />
-        <FilterSeg label="Lado" value={fSide} onChange={v => setFSide(v as 'todos' | FarmSide)} options={[['todos', 'Ambos'], ['A', 'A · direita'], ['B', 'B · esquerda']]} />
+        <FilterSeg label="Lado" value={fSide} onChange={v => setFSide(v as 'todos' | FarmSide)} options={[['todos', 'Ambos'], ['A', 'Lado A'], ['B', 'Lado B']]} />
         <FilterSeg label="Nível" value={String(fLevel)} onChange={v => setFLevel(v === 'todos' ? 'todos' : Number(v) as FarmLevel)} options={[['todos', 'Todos'], ['3', 'N3'], ['2', 'N2'], ['1', 'N1']]} />
         <FilterSeg label="Estado" value={fState} onChange={v => setFState(v as 'todos' | FarmCellState)} options={[['todos', 'Todos'], ['printing', 'Imprimindo'], ['finished', 'Concluído'], ['idle', 'Ociosa'], ['error', 'Alerta'], ['offline', 'Offline'], ['livre', 'Livre']]} />
         <button type="button" onClick={() => void copyLink()} className="flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold" style={{ background: '#0a0a0e', border: '1px solid #27272a', color: '#a5f3fc' }}><Link2 size={12} /> {copied ? 'link copiado!' : 'copiar link desta visão'}</button>
@@ -4734,7 +4733,7 @@ function FarmMapPanel() {
 
   return (
     <div className="space-y-3">
-      <p className="text-xs" style={{ color: '#a1a1aa' }}>As <b>{FARM_POSITIONS.length} posições</b> da print farm como estão no galpão: 4 estantes em cada parede (R01 perto do portão, R04 perto da escada), 3 níveis, 4 máquinas por prateleira. Lado A = parede da direita de quem entra; posição 01 = lado do portão. Clique numa máquina pra ver a impressão em curso, o produto, a câmera e os controles; clique numa posição livre pra posicionar uma impressora.</p>
+      <p className="text-xs" style={{ color: '#a1a1aa' }}>As <b>{FARM_POSITIONS.length} posições</b> da print farm como estão no galpão: 4 estantes em cada parede (R01 perto do portão, R04 perto da escada), 3 níveis, 4 máquinas por prateleira. Posição 01 = lado do portão. Clique numa máquina pra ver a impressão em curso, o produto, a câmera e os controles; clique numa posição livre pra posicionar uma impressora.</p>
       {err && <div className="rounded-lg p-2.5 text-xs" style={{ background: 'rgba(239,68,68,0.10)', color: '#f87171', border: '1px solid rgba(239,68,68,0.3)' }}>{err}</div>}
 
       {/* KPIs — clicar filtra por estado */}
@@ -4754,7 +4753,7 @@ function FarmMapPanel() {
         <div className="flex items-center gap-1.5 rounded-lg px-2 py-1" style={{ background: '#0a0a0e', border: '1px solid #27272a' }}><Search size={12} style={{ color: '#52525b' }} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="posição, máquina, produto, peça…" className="w-48 bg-transparent text-xs outline-none" style={{ color: '#fafafa' }} /></div>
         <FilterSeg label="Estante" value={fRack} onChange={v => setFRack(v as 'todas' | FarmRack)} options={[['todas', 'Todas'], ['R01', 'R01 portão'], ['R02', 'R02'], ['R03', 'R03'], ['R04', 'R04 escada']]} />
         <FilterSeg label="Nível" value={String(fLevel)} onChange={v => setFLevel(v === 'todos' ? 'todos' : Number(v) as FarmLevel)} options={[['todos', 'Todos'], ['3', 'N3 alto'], ['2', 'N2 meio'], ['1', 'N1 baixo']]} />
-        <FilterSeg label="Lado" value={fSide} onChange={v => setFSide(v as 'todos' | FarmSide)} options={[['todos', 'Ambos'], ['A', 'A · direita'], ['B', 'B · esquerda']]} />
+        <FilterSeg label="Lado" value={fSide} onChange={v => setFSide(v as 'todos' | FarmSide)} options={[['todos', 'Ambos'], ['A', 'Lado A'], ['B', 'Lado B']]} />
         <FilterSeg label="Estado" value={fState} onChange={v => setFState(v as 'todos' | FarmCellState)} options={[['todos', 'Todos'], ['printing', 'Imprimindo'], ['finished', 'Concluído'], ['idle', 'Ociosa'], ['paused', 'Pausada'], ['error', 'Alerta'], ['offline', 'Offline'], ['livre', 'Livre']]} />
         {(fRack !== 'todas' || fLevel !== 'todos' || fSide !== 'todos' || fState !== 'todos' || q) && <button type="button" onClick={() => { setFRack('todas'); setFLevel('todos'); setFSide('todos'); setFState('todos'); setQ('') }} className="text-[10px] font-semibold" style={{ color: '#a5f3fc' }}>limpar filtros</button>}
         <span className="flex flex-wrap items-center gap-2 text-[10px]" style={{ color: '#71717a' }}>{(Object.keys(FARM_STATE_META) as FarmCellState[]).map(k => <span key={k} className="flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: FARM_STATE_META[k].color }} />{FARM_STATE_META[k].label}</span>)}</span>
