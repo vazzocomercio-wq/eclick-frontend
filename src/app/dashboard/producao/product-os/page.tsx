@@ -4338,18 +4338,20 @@ function SchedulerCard() {
 
 // ── IMPRESSORAS ───────────────────────────────────────────────────────
 // ── MONITOR AO VIVO (um painel por impressora) ─────────────────────────
-// ── Mapa da farm (48 posições) ───────────────────────────────────────
+// ── Mapa da farm (96 posições) ───────────────────────────────────────
 // Endereçamento físico da print farm — mesma gramática do gerador
-// vazzo-produtos-3d/fabrica/layout/enderecos.py: R{estante}-N{nível}-{lado}-{posição}.
-// R01 = estante da frente (porta), R02 = do fundo; lado A = corredor da esquerda,
-// lado B = da direita; 3 níveis; 4 posições por prateleira, numeradas da porta pro fundo.
+// vazzo-produtos-3d/fabrica/galpao-24m/geom24.py: R{estante}-N{nível}-{lado}-{posição}.
+// Galpão de 24 × 3,85 m: corredor único com estantes nas duas paredes. R01 = a mais perto do portão,
+// R04 = a mais perto da escada; lado A = parede ESQUERDA de quem entra, lado B = direita;
+// 3 níveis; 4 posições por prateleira, 01 = lado do portão.
 // O endereço é da POSIÇÃO; a máquina é quem se move (campo farm_slot da impressora).
-const FARM_RACKS = ['R01', 'R02'] as const
+const FARM_RACKS = ['R01', 'R02', 'R03', 'R04'] as const
 const FARM_LEVELS = [1, 2, 3] as const
 const FARM_SIDES = ['A', 'B'] as const
 const FARM_SLOTS_PER_SHELF = 4
 type FarmRack = typeof FARM_RACKS[number]; type FarmLevel = typeof FARM_LEVELS[number]; type FarmSide = typeof FARM_SIDES[number]
-const FARM_RACK_LABEL: Record<FarmRack, string> = { R01: 'Estante R01 · frente (lado da porta)', R02: 'Estante R02 · fundo (parede)' }
+const FARM_RACK_LABEL: Record<FarmRack, string> = { R01: 'Estante R01 · perto do portão', R02: 'Estante R02', R03: 'Estante R03', R04: 'Estante R04 · perto da escada' }
+const FARM_SIDE_WALL: Record<FarmSide, string> = { A: 'parede da esquerda', B: 'parede da direita' }   // de quem entra pelo portão
 const FARM_LEVEL_USE: Record<FarmLevel, string> = { 1: 'baixo', 2: 'meio', 3: 'alto' }
 interface FarmPosition { end: string; rack: FarmRack; corr: FarmSide; nivel: FarmLevel; pos: number }
 function farmPositions(): FarmPosition[] {
@@ -4358,7 +4360,7 @@ function farmPositions(): FarmPosition[] {
     out.push({ end: `${rack}-N${nivel}-${corr}-${String(pos).padStart(2, '0')}`, rack, corr, nivel, pos })
   return out
 }
-const FARM_POSITIONS = farmPositions()   // 48 = 2 estantes × 2 lados × 3 níveis × 4
+const FARM_POSITIONS = farmPositions()   // 96 = 4 estantes × 2 lados × 3 níveis × 4
 
 type FarmCellState = 'printing' | 'paused' | 'finished' | 'error' | 'idle' | 'offline' | 'livre'
 function farmCellState(p: Printer | undefined, lv: FarmStatus | undefined): FarmCellState {
@@ -4398,21 +4400,6 @@ function FarmMapPanel() {
   const [fullscreen, setFullscreen] = useState(false); const [barVisible, setBarVisible] = useState(true); const [clock, setClock] = useState('')
   const [copied, setCopied] = useState(false)
   const barTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  // Visão "Tudo" em tela cheia: a versão aprovada pelo cliente — cartões quase quadrados e a grade inteira
-  // encolhida por zoom até caber. As outras visões usam a grade por altura + cartão que escala.
-  const fitRef = useRef<HTMLDivElement>(null); const [fit, setFit] = useState(1)
-  const solveFit = useCallback(() => {
-    const wrap = fitRef.current; const inner = wrap?.firstElementChild as HTMLElement | null
-    if (!wrap || !inner) return
-    let z = 1
-    for (let i = 0; i < 8; i++) {
-      inner.style.zoom = String(z)
-      const zn = Math.max(0.35, Math.min(3, (wrap.clientHeight - 8) / Math.max(1, inner.offsetHeight)))
-      if (Math.abs(zn - z) < 0.01) { z = zn; break }
-      z = zn
-    }
-    setFit(Math.round(z * 100) / 100)
-  }, [])
   const enterFullscreen = useCallback(async () => { setFullscreen(true); try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen() } catch { /* sem gesto do usuário ou navegador sem suporte: fica só o overlay */ } }, [])
   const exitFullscreen = useCallback(async () => { setFullscreen(false); try { if (document.fullscreenElement) await document.exitFullscreen() } catch { /* */ } }, [])
   useEffect(() => {
@@ -4427,7 +4414,7 @@ function FarmMapPanel() {
       const sp = new URLSearchParams(window.location.search)
       const saved = JSON.parse(localStorage.getItem('product-os:farmMapView') || '{}') as Record<string, string>
       const get = (k: string) => sp.get(k) ?? saved[k] ?? ''
-      const r = get('estante'); if (r === 'R01' || r === 'R02') setFRack(r)
+      const r = get('estante'); if ((FARM_RACKS as readonly string[]).includes(r)) setFRack(r as FarmRack)
       const n = get('nivel'); if (n === '1' || n === '2' || n === '3') setFLevel(Number(n) as FarmLevel)
       const l = get('lado'); if (l === 'A' || l === 'B') setFSide(l)
       const e = get('estado'); if (e && e in FARM_STATE_META) setFState(e as FarmCellState)
@@ -4480,18 +4467,20 @@ function FarmMapPanel() {
   const levels = [...FARM_LEVELS].reverse().filter(l => fLevel === 'todos' || l === fLevel)   // N3 em cima, como na estante
   const visible = FARM_POSITIONS.filter(x => racks.includes(x.rack) && sides.includes(x.corr) && levels.includes(x.nivel))
   const toggleState = (st: FarmCellState) => setFState(v => v === st ? 'todos' : st)
-  const legacyAll = fullscreen && racks.length === 2 && sides.length === 2   // "Tudo" na tela cheia
-  const scaleCard = fullscreen && !legacyAll                                     // cartão que escala (R01/R02, lados, níveis)
-  const wideCard = scaleCard && sides.length === 1                               // um lado só = 4 por linha = cartão largo → layout horizontal
-  useEffect(() => {
-    if (!legacyAll) return
-    const t0 = setTimeout(solveFit, 50); const t1 = setTimeout(solveFit, 600)
-    const it = setInterval(solveFit, 5000); window.addEventListener('resize', solveFit)
-    return () => { clearTimeout(t0); clearTimeout(t1); clearInterval(it); window.removeEventListener('resize', solveFit) }
-  }, [legacyAll, fLevel, fState, printers.length, solveFit])
-  const viewKey = `${fRack === 'todas' ? '' : fRack}${fSide === 'todos' ? '' : '/' + fSide}` || 'tudo'
-  const setView = (v: string) => { if (v === 'tudo') { setFRack('todas'); setFSide('todos'); return } const [r, l] = v.split('/'); setFRack(r === '' || !r ? 'todas' : r as FarmRack); setFSide(l ? l as FarmSide : 'todos') }
-  const viewLabel = [fRack === 'todas' ? 'as 2 estantes' : `estante ${fRack}`, fSide === 'todos' ? 'os 2 lados' : `lado ${fSide}`, fLevel === 'todos' ? 'todos os níveis' : `nível N${fLevel}`].join(' · ')
+  // Tela cheia: as estantes dividem a altura do monitor. Acima de FARM_TV_ROWS linhas de prateleira o cartão completo não cabe:
+  //  · um lado só → estantes em 2 colunas (R01 R02 / R03 R04), cartão sem as linhas de detalhe
+  //  · os 2 lados ("Tudo", 12 linhas) → cartão COMPACTO, só com o que se lê de longe
+  const FARM_TV_ROWS = 6
+  const rackHasMachine = (r: FarmRack) => FARM_POSITIONS.some(x => x.rack === r && sides.includes(x.corr) && bySlot.has(x.end))
+  const collapseEmpty = fullscreen && sides.length === 1 && racks.some(rackHasMachine)
+  const usedRacks = collapseEmpty ? racks.filter(rackHasMachine) : racks
+  const tooManyRows = fullscreen && usedRacks.length * levels.length > FARM_TV_ROWS
+  const twoCols = tooManyRows && sides.length === 1
+  const compactCard = tooManyRows && sides.length === 2
+  const openRacks = twoCols ? racks : usedRacks                                  // nas demais visões de um lado, estante sem máquina vira faixa fina
+  const scaleCard = fullscreen                                                   // cartão que escala com a célula
+  const wideCard = scaleCard && sides.length === 1 && !twoCols                   // 4 por linha = cartão largo → layout horizontal
+  const viewLabel = [fRack === 'todas' ? `as ${FARM_RACKS.length} estantes` : `estante ${fRack}`, fSide === 'todos' ? 'os 2 lados' : `lado ${fSide}`, fLevel === 'todos' ? 'todos os níveis' : `nível N${fLevel}`].join(' · ')
 
   // "Reconhecer" a falha registrada (não fala com a impressora; só fecha o alerta no painel)
   const ackFail = async (pid: string, id: string, fp: boolean) => {
@@ -4508,7 +4497,7 @@ function FarmMapPanel() {
   // Cartão da posição (padrão do mockup do cliente). O cartão é um CONTAINER: imagem, fontes e espaços
   // são frações do tamanho dele (cqw/cqh), então o mesmo cartão serve pequeno na visão "Tudo" e grande
   // na visão de um lado só. Na tela cheia ele preenche a célula da grade; fora dela é quase quadrado.
-  const fs = (minPx: number, cq: number, maxPx: number) => wideCard ? `clamp(${minPx}px, min(${cq * 0.9}cqw, ${cq * 1.6}cqh), ${maxPx}px)` : scaleCard ? `clamp(${minPx}px, ${cq}cqw, ${maxPx}px)` : `${minPx}px`
+  const fs = (minPx: number, cq: number, maxPx: number) => compactCard ? `clamp(${minPx}px, min(${cq * 1.35}cqw, ${cq * 4.4}cqh), ${maxPx}px)` : twoCols ? `clamp(${minPx}px, ${cq * 1.5}cqw, ${maxPx}px)` : wideCard ? `clamp(${minPx}px, min(${cq * 0.9}cqw, ${cq * 1.6}cqh), ${maxPx}px)` : scaleCard ? `clamp(${minPx}px, ${cq}cqw, ${maxPx}px)` : `${minPx}px`
   const renderCell = (pos: FarmPosition) => {
     const p = bySlot.get(pos.end); const lv = p ? live[p.id] : undefined; const st = farmCellState(p, lv); const meta = FARM_STATE_META[st]
     const dim = (fState !== 'todos' && st !== fState) || !matchesText(p, lv, pos)
@@ -4526,14 +4515,39 @@ function FarmMapPanel() {
     return (
       <div key={pos.end} onClick={() => { if (p) setOpenPrinter(p); else setAssigning(isAssigning ? null : pos.end) }}
         className="flex h-full min-h-0 min-w-0 cursor-pointer flex-col overflow-hidden rounded-lg transition-all hover:border-cyan-700"
-        style={{ ...(scaleCard ? { containerType: 'size' as const, padding: 'clamp(6px, 3cqmin, 14px)', gap: 'clamp(3px, 2cqmin, 10px)' } : { padding: 8, gap: 6, aspectRatio: '1 / 1.05', minHeight: 148 }), boxSizing: 'border-box', background: done ? 'rgba(34,197,94,0.16)' : idle ? 'rgba(134,239,172,0.08)' : p ? '#111114' : '#0c0c10', border: `${done ? 2 : 1}px ${p ? 'solid' : 'dashed'} ${done ? '#22c55e' : idle ? 'rgba(134,239,172,0.55)' : printing ? 'rgba(0,229,255,0.35)' : st === 'error' ? 'rgba(239,68,68,0.5)' : p ? '#27272a' : '#1f1f24'}`, opacity: dim ? 0.2 : 1 }}>
+        style={{ ...(scaleCard ? { containerType: 'size' as const, padding: compactCard ? '4px 6px' : 'clamp(6px, 3cqmin, 14px)', gap: compactCard ? 2 : 'clamp(3px, 2cqmin, 10px)' } : { padding: 8, gap: 6, aspectRatio: '1 / 1.05', minHeight: 148 }), boxSizing: 'border-box', background: done ? 'rgba(34,197,94,0.16)' : idle ? 'rgba(134,239,172,0.08)' : p ? '#111114' : '#0c0c10', border: `${done ? 2 : 1}px ${p ? 'solid' : 'dashed'} ${done ? '#22c55e' : idle ? 'rgba(134,239,172,0.55)' : printing ? 'rgba(0,229,255,0.35)' : st === 'error' ? 'rgba(239,68,68,0.5)' : p ? '#27272a' : '#1f1f24'}`, opacity: dim ? 0.2 : 1 }}>
         {/* cabeçalho: código da posição (1 linha) + estado + sinais */}
         <div className="flex shrink-0 items-center gap-1">
           <span className="font-mono font-extrabold" style={{ fontSize: fs(12, 4, 22), whiteSpace: 'nowrap', color: p ? '#fafafa' : '#71717a' }}>{pos.end}</span>
           <span className="truncate rounded-full font-bold uppercase tracking-wide" style={{ fontSize: fs(8, 2.6, 15), padding: '0.15em 0.6em', background: `${meta.color}22`, color: meta.color, border: `1px solid ${meta.color}55` }}>{PILL[st]}</span>
           {p && <span className="ml-auto flex shrink-0 items-center gap-1">{lv?.camera_url && <Eye style={{ width: fs(9, 3, 16), height: fs(9, 3, 16), color: '#71717a' }} />}<Wifi style={{ width: fs(9, 3, 16), height: fs(9, 3, 16), color: lv?.online ? '#4ade80' : '#3f3f46' }} /></span>}
         </div>
-        {p ? (
+        {compactCard ? (p ? (
+          // "Tudo" com 4 estantes: imagem, nome (1 linha), progresso e quanto falta. O resto abre no clique.
+          <div className="flex min-h-0 flex-1 items-center" style={{ gap: 6 }}>
+            <div className="h-full shrink-0 overflow-hidden rounded" style={{ aspectRatio: '1 / 1', background: '#0a0a0e', border: '1px solid #1f1f24' }}>
+              {printing && jp?.image_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={jp.image_url} alt="" className="h-full w-full object-cover" loading="lazy" onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }} />
+              ) : <div className="flex h-full w-full items-center justify-center"><PrinterIcon style={{ width: '45%', height: '45%', color: '#3f3f46' }} /></div>}
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col justify-center" style={{ gap: 2 }}>
+              <p className="truncate font-bold leading-tight" style={{ fontSize: fs(12, 4.4, 26), color: st === 'error' ? '#fca5a5' : '#fafafa' }} title={titulo}>{titulo}</p>
+              {printing && (
+                <div className="flex items-center" style={{ gap: '0.4em', fontSize: fs(11, 4, 24) }}>
+                  <div className="flex-1 overflow-hidden rounded-full" style={{ height: '0.45em', background: '#0a0a0e' }}><div className="h-full rounded-full" style={{ width: `${done ? 100 : (lv?.progress_pct ?? 0)}%`, background: meta.color }} /></div>
+                  <span className="shrink-0 font-extrabold leading-tight" style={{ color: meta.color }}>{done ? '100%' : `${Math.round(lv?.progress_pct ?? 0)}%`}</span>
+                  {!done && lv?.remaining_minutes != null && <span className="shrink-0 leading-tight" style={{ color: '#a1a1aa' }} title="restante">{fmtMin(lv.remaining_minutes)}</span>}
+                </div>
+              )}
+            </div>
+          </div>
+        ) : isAssigning ? (
+          <select autoFocus disabled={busy} defaultValue="" onClick={e => e.stopPropagation()} onChange={e => { if (e.target.value) void assign(e.target.value, pos.end) }} className="w-full rounded px-1 outline-none" style={{ fontSize: 11, background: '#0a0a0e', border: '1px solid #27272a', color: '#fafafa' }}>
+            <option value="">Qual impressora vai aqui?</option>
+            {printers.filter(x => x.status !== 'aposentada').map(x => <option key={x.id} value={x.id}>{x.name}{x.farm_slot ? ` (hoje em ${x.farm_slot})` : ''}</option>)}
+          </select>
+        ) : null) : p ? (
           <>
             {(() => {
               const img = (
@@ -4547,7 +4561,7 @@ function FarmMapPanel() {
               const nome = (
                 <div className="min-w-0">
                   <p className="line-clamp-2 font-bold leading-tight" style={{ fontSize: fs(13, 5, 28), color: st === 'error' ? '#fca5a5' : '#fafafa' }} title={titulo}>{titulo}</p>
-                  <p className="truncate" style={{ fontSize: small, color: '#71717a', marginTop: '0.2em' }} title={subtitulo}>{subtitulo}</p>
+                  {!twoCols && <p className="truncate" style={{ fontSize: small, color: '#71717a', marginTop: '0.2em' }} title={subtitulo}>{subtitulo}</p>}
                 </div>
               )
               const rodape = (
@@ -4555,7 +4569,9 @@ function FarmMapPanel() {
                   <div className="flex items-center" style={{ gap: '0.5em', fontSize: mid }}>
                     <div className="flex-1 overflow-hidden rounded-full" style={{ height: scaleCard ? 'clamp(5px, 2.2cqh, 12px)' : 6, background: '#0a0a0e' }}><div className="h-full rounded-full" style={{ width: `${done ? 100 : printing ? (lv?.progress_pct ?? 0) : 0}%`, background: meta.color }} /></div>
                     <span className="font-extrabold" style={{ minWidth: '2.6em', textAlign: 'right', color: printing ? meta.color : '#3f3f46' }}>{done ? '100%' : printing ? `${Math.round(lv?.progress_pct ?? 0)}%` : '—'}</span>
+                    {twoCols && printing && !done && lv?.remaining_minutes != null && <span className="shrink-0" style={{ color: '#a1a1aa' }} title="restante">{fmtMin(lv.remaining_minutes)}</span>}
                   </div>
+                  {!twoCols && <>
                   <div className="flex items-center justify-between" style={{ fontSize: small, color: printing ? '#a1a1aa' : '#3f3f46' }}>
                     <span title="decorrido">{printing && elapsed != null ? fmtMin(elapsed) : '- | -'}</span>
                     <span title="restante · término">{done ? 'concluído' : printing ? `${fmtMin(lv?.remaining_minutes)}${eta ? ` · ${eta}` : ''}` : ''}</span>
@@ -4564,6 +4580,7 @@ function FarmMapPanel() {
                     <span className="flex min-w-0 items-center truncate" style={{ gap: '0.3em' }}>{corHex && <span className="shrink-0 rounded-full" style={{ width: '0.7em', height: '0.7em', background: corHex, border: '1px solid #3f3f46' }} />}<span className="truncate">{material ?? '—'}{cor ? ` | ${cor}` : ''}</span></span>
                     <span className="shrink-0">{lv?.nozzle_temp != null ? `${Math.round(lv.nozzle_temp)}°` : '-'} | {lv?.bed_temp != null ? `${Math.round(lv.bed_temp)}°` : '-'}</span>
                   </div>
+                  </>}
                   {st === 'error' && lv?.open_failure && <button type="button" onClick={e => { e.stopPropagation(); void ackFail(p.id, lv.open_failure!.id, false) }} title="Fecha o alerta no painel (a impressão continua)" className="rounded font-bold" style={{ fontSize: small, padding: '0.2em 0.6em', background: 'rgba(239,68,68,0.15)', color: '#fca5a5', border: '1px solid rgba(239,68,68,0.4)' }}>Reconhecer</button>}
                 </div>
               )
@@ -4601,49 +4618,53 @@ function FarmMapPanel() {
     )
   }
 
-  const anyRackHasVisible = racks.some(r => FARM_POSITIONS.some(x => x.rack === r && sides.includes(x.corr) && bySlot.has(x.end)))
+  // na tela cheia cada linha de estantes divide a altura; estante recolhida ocupa só a própria faixa
+  const shelfMin = compactCard ? 62 : twoCols ? 118 : 0   // monitor pequeno: rola em vez de cortar o cartão
+  const rackRows = twoCols
+    ? `repeat(${Math.ceil(racks.length / 2)}, minmax(min-content, 1fr))`
+    : racks.map(r => openRacks.includes(r) ? (compactCard ? 'minmax(min-content, 1fr)' : 'minmax(0, 1fr)') : 'auto').join(' ')
   const racksView = (
-    <div className={scaleCard ? 'grid min-h-0 flex-1 gap-2' : 'space-y-3'} style={scaleCard ? { gridTemplateRows: racks.map(r => (FARM_POSITIONS.some(x => x.rack === r && sides.includes(x.corr) && bySlot.has(x.end)) || !anyRackHasVisible) ? 'minmax(0, 1fr)' : 'auto').join(' ') } : { zoom: legacyAll ? fit : 1 }}>
+    <div className={scaleCard ? 'grid min-h-0 flex-1 gap-2' : 'space-y-3'} style={scaleCard ? { gridTemplateColumns: twoCols ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)', gridTemplateRows: rackRows } : undefined}>
       {racks.map(rack => {
-        const rackPrinters = FARM_POSITIONS.filter(x => x.rack === rack).map(x => bySlot.get(x.end)).filter((x): x is Printer => !!x)
-        const rackHasVisible = FARM_POSITIONS.some(x => x.rack === rack && sides.includes(x.corr) && bySlot.has(x.end))
-        if (scaleCard && !rackHasVisible && anyRackHasVisible) return (
+        const rackPrinters = FARM_POSITIONS.filter(x => x.rack === rack && sides.includes(x.corr)).map(x => bySlot.get(x.end)).filter((x): x is Printer => !!x)
+        if (!openRacks.includes(rack)) return (
           <div key={rack} className="flex flex-wrap items-center gap-2 rounded-xl px-3 py-1.5" style={{ background: '#0d0d10', border: '1px dashed #27272a' }}>
             <Layers size={14} style={{ color: '#52525b' }} />
             <span className="text-sm font-extrabold" style={{ color: '#a1a1aa' }}>{FARM_RACK_LABEL[rack]}</span>
-            <span className="text-[10px]" style={{ color: '#52525b' }}>sem máquina posicionada {sides.length === 1 ? `no lado ${sides[0]}` : ''} · {sides.length * 12} posições livres</span>
+            <span className="text-[10px]" style={{ color: '#52525b' }}>sem máquina posicionada no lado {sides[0]} · {levels.length * FARM_SLOTS_PER_SHELF} posições livres</span>
           </div>
         )
         const rackPrinting = rackPrinters.filter(x => farmCellState(x, live[x.id]) === 'printing').length
         const rackUtil = rackPrinters.length ? Math.round((rackPrinting / rackPrinters.length) * 100) : 0
         const cols = `auto repeat(${sides.length}, minmax(0, 1fr))`
         return (
-          <div key={rack} className="flex min-h-0 flex-col rounded-xl p-2.5" style={{ background: '#0d0d10', border: '1px solid #27272a' }}>
-            <div className="mb-1.5 flex shrink-0 flex-wrap items-center gap-2">
+          <div key={rack} className={`flex min-h-0 flex-col rounded-xl ${compactCard ? 'px-2 py-1' : 'p-2.5'}`} style={{ background: '#0d0d10', border: '1px solid #27272a' }}>
+            <div className={`${compactCard ? 'mb-0.5' : 'mb-1.5'} flex shrink-0 flex-wrap items-center gap-2`}>
               <Layers size={14} className="text-cyan-400" />
               <span className="text-sm font-extrabold text-white">{FARM_RACK_LABEL[rack]}</span>
               <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold" style={{ background: 'rgba(0,229,255,0.08)', color: '#a5f3fc' }}>{rackPrinters.length} impressora{rackPrinters.length === 1 ? '' : 's'}</span>
+              {compactCard && <span className="text-[11px]" style={{ color: '#a1a1aa' }}><b style={{ color: '#00E5FF' }}>LADO A</b> {FARM_SIDE_WALL.A} · <b style={{ color: '#00E5FF' }}>LADO B</b> {FARM_SIDE_WALL.B}</span>}
               <div className="ml-auto flex items-center gap-1.5 text-[10px]" style={{ color: '#71717a' }}>Utilização: <b style={{ color: '#fafafa' }}>{rackUtil}%</b><div className="h-1.5 w-24 overflow-hidden rounded-full" style={{ background: '#0a0a0e', border: '1px solid #1a1a1f' }}><div className="h-full" style={{ width: `${rackUtil}%`, background: '#00E5FF' }} /></div></div>
             </div>
             {/* cabeçalho dos lados */}
-            <div className="mb-1 grid shrink-0 gap-2" style={{ gridTemplateColumns: cols }}>
+            {!compactCard && <div className="mb-1 grid shrink-0 gap-2" style={{ gridTemplateColumns: cols }}>
               <div className="w-7" />
               {sides.map(side => (
                 <div key={side} className="flex flex-wrap items-center gap-2 text-[10px]">
                   <span className="rounded px-1.5 py-0.5 font-bold" style={{ background: 'rgba(0,229,255,0.10)', color: '#00E5FF' }}>LADO {side}</span>
-                  <span style={{ color: '#71717a' }}>corredor {side === 'A' ? 'da esquerda' : 'da direita'} · visto do corredor: <b style={{ color: '#a1a1aa' }}>{side === 'A' ? '04 ← 01' : '01 → 04'}</b></span>
+                  <span style={{ color: '#71717a' }}>{FARM_SIDE_WALL[side]} · visto do corredor: <b style={{ color: '#a1a1aa' }}>{side === 'A' ? '01 → 04' : '04 ← 01'}</b></span>
                 </div>
               ))}
-            </div>
+            </div>}
             {/* prateleiras: uma linha por nível; na tela cheia as linhas dividem a altura em partes iguais */}
-            <div className="grid min-h-0 flex-1 gap-2" style={{ gridTemplateColumns: cols, gridTemplateRows: scaleCard ? `repeat(${levels.length}, minmax(0, 1fr))` : undefined }}>
+            <div className={`grid min-h-0 flex-1 ${compactCard ? 'gap-1' : 'gap-2'}`} style={{ gridTemplateColumns: cols, gridTemplateRows: scaleCard ? `repeat(${levels.length}, minmax(${shelfMin}px, 1fr))` : undefined }}>
               {levels.map(nivel => (
                 <Fragment key={nivel}>
                   <div className="flex w-7 items-center justify-center rounded" style={{ background: '#0a0a0e', border: '1px solid #1a1a1f' }}><span className="text-[10px] font-extrabold" style={{ color: '#a5f3fc' }}>N{nivel}</span></div>
                   {sides.map(side => {
                     let cells = FARM_POSITIONS.filter(x => x.rack === rack && x.corr === side && x.nivel === nivel)
-                    if (side === 'A') cells = [...cells].reverse()
-                    return <div key={side} className="grid min-h-0 grid-cols-4 gap-1.5 rounded-lg p-1.5" style={{ background: '#111114', border: '1px solid #1f1f24' }}>{cells.map(renderCell)}</div>
+                    if (side === 'B') cells = [...cells].reverse()   // de frente pra parede direita, o portão (01) fica à direita
+                    return <div key={side} className={`grid min-h-0 grid-cols-4 rounded-lg ${compactCard ? 'gap-1 p-0.5' : 'gap-1.5 p-1.5'}`} style={{ background: '#111114', border: '1px solid #1f1f24' }}>{cells.map(renderCell)}</div>
                   })}
                 </Fragment>
               ))}
@@ -4697,7 +4718,8 @@ function FarmMapPanel() {
       </div>
       {/* barra de filtros: aparece com o mouse, some sozinha */}
       <div className="flex flex-wrap items-center gap-2 px-5 py-2 transition-opacity duration-300" style={{ background: '#111114', borderBottom: '1px solid #1f1f24', opacity: barVisible ? 1 : 0, pointerEvents: barVisible ? 'auto' : 'none' }}>
-        <FilterSeg label="Visão" value={viewKey} onChange={setView} options={[['tudo', 'Tudo'], ['R01', 'R01'], ['R02', 'R02'], ['/A', 'Lado A'], ['/B', 'Lado B'], ['R01/A', 'R01·A'], ['R01/B', 'R01·B'], ['R02/A', 'R02·A'], ['R02/B', 'R02·B']]} />
+        <FilterSeg label="Estante" value={fRack} onChange={v => setFRack(v as 'todas' | FarmRack)} options={[['todas', 'Todas'], ...FARM_RACKS.map((r): [string, string] => [r, r])]} />
+        <FilterSeg label="Lado" value={fSide} onChange={v => setFSide(v as 'todos' | FarmSide)} options={[['todos', 'Ambos'], ['A', 'A · esquerda'], ['B', 'B · direita']]} />
         <FilterSeg label="Nível" value={String(fLevel)} onChange={v => setFLevel(v === 'todos' ? 'todos' : Number(v) as FarmLevel)} options={[['todos', 'Todos'], ['3', 'N3'], ['2', 'N2'], ['1', 'N1']]} />
         <FilterSeg label="Estado" value={fState} onChange={v => setFState(v as 'todos' | FarmCellState)} options={[['todos', 'Todos'], ['printing', 'Imprimindo'], ['finished', 'Concluído'], ['idle', 'Ociosa'], ['error', 'Alerta'], ['offline', 'Offline'], ['livre', 'Livre']]} />
         <button type="button" onClick={() => void copyLink()} className="flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold" style={{ background: '#0a0a0e', border: '1px solid #27272a', color: '#a5f3fc' }}><Link2 size={12} /> {copied ? 'link copiado!' : 'copiar link desta visão'}</button>
@@ -4705,14 +4727,14 @@ function FarmMapPanel() {
         <button type="button" onClick={() => void exitFullscreen()} className="ml-auto flex items-center gap-1 rounded-lg px-3 py-1 text-[11px] font-bold" style={{ background: 'rgba(0,229,255,0.12)', border: '1px solid rgba(0,229,255,0.35)', color: '#00E5FF' }}><Minimize2 size={12} /> Sair da tela cheia (Esc)</button>
       </div>
       {err && <div className="mx-5 mt-2 rounded-lg p-2.5 text-xs" style={{ background: 'rgba(239,68,68,0.10)', color: '#f87171', border: '1px solid rgba(239,68,68,0.3)' }}>{err}</div>}
-      <div ref={fitRef} className={legacyAll ? 'flex-1 overflow-auto p-3' : 'flex min-h-0 flex-1 flex-col p-3'}>{racksView}</div>
+      <div className={`flex min-h-0 flex-1 flex-col ${compactCard ? 'p-2' : 'p-3'} ${tooManyRows ? 'overflow-auto' : ''}`}>{racksView}</div>
       {openPrinter && <PrinterDetailDrawer printer={openPrinter} onClose={() => setOpenPrinter(null)} onChanged={() => void loadPrinters()} />}
     </div>
   )
 
   return (
     <div className="space-y-3">
-      <p className="text-xs" style={{ color: '#a1a1aa' }}>As <b>48 posições</b> da print farm como estão no galpão: 2 estantes dupla-face, 3 níveis, 4 máquinas por prateleira. Clique numa máquina pra ver a impressão em curso, o produto, a câmera e os controles; clique numa posição livre pra posicionar uma impressora.</p>
+      <p className="text-xs" style={{ color: '#a1a1aa' }}>As <b>{FARM_POSITIONS.length} posições</b> da print farm como estão no galpão: 4 estantes em cada parede (R01 perto do portão, R04 perto da escada), 3 níveis, 4 máquinas por prateleira. Lado A = parede da esquerda de quem entra; posição 01 = lado do portão. Clique numa máquina pra ver a impressão em curso, o produto, a câmera e os controles; clique numa posição livre pra posicionar uma impressora.</p>
       {err && <div className="rounded-lg p-2.5 text-xs" style={{ background: 'rgba(239,68,68,0.10)', color: '#f87171', border: '1px solid rgba(239,68,68,0.3)' }}>{err}</div>}
 
       {/* KPIs — clicar filtra por estado */}
@@ -4730,9 +4752,9 @@ function FarmMapPanel() {
       {/* filtros */}
       <div className="flex flex-wrap items-center gap-2 rounded-xl p-2.5" style={{ background: '#111114', border: '1px solid #27272a' }}>
         <div className="flex items-center gap-1.5 rounded-lg px-2 py-1" style={{ background: '#0a0a0e', border: '1px solid #27272a' }}><Search size={12} style={{ color: '#52525b' }} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="posição, máquina, produto, peça…" className="w-48 bg-transparent text-xs outline-none" style={{ color: '#fafafa' }} /></div>
-        <FilterSeg label="Estante" value={fRack} onChange={v => setFRack(v as 'todas' | FarmRack)} options={[['todas', 'Todas'], ['R01', 'R01 frente'], ['R02', 'R02 fundo']]} />
+        <FilterSeg label="Estante" value={fRack} onChange={v => setFRack(v as 'todas' | FarmRack)} options={[['todas', 'Todas'], ['R01', 'R01 portão'], ['R02', 'R02'], ['R03', 'R03'], ['R04', 'R04 escada']]} />
         <FilterSeg label="Nível" value={String(fLevel)} onChange={v => setFLevel(v === 'todos' ? 'todos' : Number(v) as FarmLevel)} options={[['todos', 'Todos'], ['3', 'N3 alto'], ['2', 'N2 meio'], ['1', 'N1 baixo']]} />
-        <FilterSeg label="Corredor" value={fSide} onChange={v => setFSide(v as 'todos' | FarmSide)} options={[['todos', 'Ambos'], ['A', 'A · esquerda'], ['B', 'B · direita']]} />
+        <FilterSeg label="Lado" value={fSide} onChange={v => setFSide(v as 'todos' | FarmSide)} options={[['todos', 'Ambos'], ['A', 'A · esquerda'], ['B', 'B · direita']]} />
         <FilterSeg label="Estado" value={fState} onChange={v => setFState(v as 'todos' | FarmCellState)} options={[['todos', 'Todos'], ['printing', 'Imprimindo'], ['finished', 'Concluído'], ['idle', 'Ociosa'], ['paused', 'Pausada'], ['error', 'Alerta'], ['offline', 'Offline'], ['livre', 'Livre']]} />
         {(fRack !== 'todas' || fLevel !== 'todos' || fSide !== 'todos' || fState !== 'todos' || q) && <button type="button" onClick={() => { setFRack('todas'); setFLevel('todos'); setFSide('todos'); setFState('todos'); setQ('') }} className="text-[10px] font-semibold" style={{ color: '#a5f3fc' }}>limpar filtros</button>}
         <span className="flex flex-wrap items-center gap-2 text-[10px]" style={{ color: '#71717a' }}>{(Object.keys(FARM_STATE_META) as FarmCellState[]).map(k => <span key={k} className="flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: FARM_STATE_META[k].color }} />{FARM_STATE_META[k].label}</span>)}</span>
