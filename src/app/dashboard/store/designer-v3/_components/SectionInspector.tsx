@@ -36,6 +36,7 @@ import { BlockListEditor } from './BlockListEditor'
 import { CollectionsEditor } from './CollectionsEditor'
 import { LeadFormEditor, FunnelPicker } from './LeadFormEditor'
 import { RoomVisualizerEditor } from './RoomVisualizerEditor'
+import { VitrineEditor } from './VitrineEditor'
 import type { SectionTypography, FontPair, LeadFormSection, RoomVisualizerSection, ProductKitsSection } from '@/lib/storefront/v3/types'
 import { FONT_PAIRS_V3, FONT_PAIRS_V3_DEFINITIONS } from '@/lib/storefront/v3/font-pairs'
 
@@ -49,6 +50,7 @@ const SECTION_LABELS: Record<SectionType, string> = {
   cartLayout: 'Carrinho', checkoutLayout: 'Checkout', whatsappCatalog: 'Catálogo WhatsApp',
   leadForm: 'Formulário (lead)',
   roomVisualizer: 'Ambientador IA',
+  videoHero: 'Topo com vídeos', colorShowcase: 'Escolha de cor', mediaCards: 'Banners e cartões', videoRail: 'Carrossel de Reels',
 }
 
 interface Props {
@@ -1001,6 +1003,11 @@ function SettingsEditor({ section, onChange, setSettings }: {
         </>
       )
     }
+    case 'videoHero':
+    case 'colorShowcase':
+    case 'mediaCards':
+    case 'videoRail':
+      return <VitrineEditor section={section} onChange={setSettings} />
     case 'videoBlock': {
       const s = section as VideoBlockSection
       return (

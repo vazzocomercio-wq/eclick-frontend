@@ -297,6 +297,7 @@ export type SectionType =
   | 'leadForm'
   // Experiência
   | 'roomVisualizer'
+  | 'videoHero' | 'colorShowcase' | 'mediaCards' | 'videoRail'
 
 export interface SectionBase<T extends SectionType, S> {
   id:           string  // uuid
@@ -641,6 +642,47 @@ export type ProductKitsSection = SectionBase<'productKits', {
   showReasoning: boolean    // mostra o "por que combina" gerado pela IA
 }>
 
+/** Topo com até 3 vídeos em pé contando uma sequência. */
+export type VideoHeroSection = SectionBase<'videoHero', {
+  title:      string
+  subtitle?:  string
+  ctaLabel?:  string
+  ctaHref?:   string   // "/pedidos" = página de pedidos (ou o formulário, se fechada)
+  cta2Label?: string
+  cta2Href?:  string
+  panels:     Array<{ videoUrl?: string; posterUrl?: string; caption?: string; focus?: string }>
+}>
+
+/** Escolha de cor a partir dos atributos dos produtos (cor, cor_hex, material, acabamento). */
+export type ColorShowcaseSection = SectionBase<'colorShowcase', {
+  title:     string
+  subtitle?: string
+  ctaLabel?: string
+  ctaHref?:  string
+  facts?:    Array<{ label: string; value: string }>
+  note?:     string
+}>
+
+/** Banners com foto/vídeo, cartões em linha ou passos numerados. */
+export type MediaCardsSection = SectionBase<'mediaCards', {
+  title?:    string
+  subtitle?: string
+  layout:    'mosaico' | 'linha' | 'passos'
+  items:     Array<{ title: string; text?: string; imageUrl?: string; videoUrl?: string; href?: string; focus?: string }>
+}>
+
+export interface VideoRailItem { url: string; title: string; posterUrl?: string }
+
+/** Carrossel de Reels/Shorts, com um vídeo largo opcional em destaque. */
+export type VideoRailSection = SectionBase<'videoRail', {
+  title?:        string
+  subtitle?:     string
+  profileLabel?: string
+  profileUrl?:   string
+  featured?:     VideoRailItem & { text?: string }
+  items:         VideoRailItem[]
+}>
+
 export type Section =
   | SiteHeaderSection | SiteFooterSection | AnnouncementBarSection | BreadcrumbSection
   | HeroSection | SliderSection | ImageBannerSection | ImageHotspotSection | ImageWithTextSection | MarqueeSection
@@ -649,6 +691,7 @@ export type Section =
   | RichTextSection | TestimonialsSection | LogoListSection | FaqSection | NewsletterSection | VideoBlockSection | CustomHtmlSection
   | CartLayoutSection | CheckoutLayoutSection | WhatsappCatalogSection | LeadFormSection
   | RoomVisualizerSection
+  | VideoHeroSection | ColorShowcaseSection | MediaCardsSection | VideoRailSection
 
 // ─────────────────────────────────────────────────────────────────────────
 // Páginas e raiz
@@ -708,6 +751,7 @@ export const SECTION_TYPES_V3:      readonly SectionType[] = [
   'richText','testimonials','logoList','faq','newsletter','videoBlock','customHtml',
   'cartLayout','checkoutLayout','whatsappCatalog',
   'roomVisualizer',
+  'videoHero','colorShowcase','mediaCards','videoRail',
 ]
 export const BLOCK_TYPES_V3:        readonly BlockType[]   = [
   'heading','subheading','paragraph','image','video','button','badge','countdown',

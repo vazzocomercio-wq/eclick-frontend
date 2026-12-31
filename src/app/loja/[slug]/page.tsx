@@ -65,12 +65,15 @@ export default async function StorefrontPage({ params }: Props) {
     // Pré-busca por origem (Novidades/Em promoção/Mais vendidos) do catálogo
     // vinculado inteiro — só as origens realmente usadas nas seções da home.
     const productsBySource = await getProductsBySourceForPage(slug, resolved.design, 'home', 24)
+    // A escolha de cor precisa do catálogo inteiro, não só dos primeiros 24.
+    const comCores = resolved.design.pages.home.sections.some(s => s.type === 'colorShowcase') && products.length === 24
+      ? await getProducts(slug, 60) : products
     return (
       <>
         {orgScripts}
         <StoreShell ctx={{
           store, design: resolved.design, theme: resolved.design.theme,
-          slug, page: 'home', products, productsBySource,
+          slug, page: 'home', products: comCores, productsBySource,
           paymentDisplay: store.payment_display_settings ?? null,
           cashback: store.cashback_settings
             ? { enabled: store.cashback_settings.enabled, earnPct: store.cashback_settings.earnPct }

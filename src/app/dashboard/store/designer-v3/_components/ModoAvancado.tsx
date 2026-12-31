@@ -66,6 +66,7 @@ const SECTION_LABELS: Partial<Record<SectionType, string>> = {
   whatsappCatalog:     'Catálogo WhatsApp',
   leadForm:            'Formulário de captação (lead)',
   roomVisualizer:      'Ambientador IA (Veja no seu espaço)',
+  videoHero: 'Topo com vídeos', colorShowcase: 'Escolha de cor', mediaCards: 'Banners e cartões', videoRail: 'Carrossel de Reels',
 }
 
 // Types que so fazem sentido em paginas especificas — escondidos do add manual na home.
@@ -389,6 +390,14 @@ function createDefaultSection(type: SectionType): Section {
           { key: 'message', label: 'Mensagem', type: 'textarea', required: false, enabled: true },
         ],
       } }
+    case 'videoHero':
+      return { ...base, type, settings: { title: 'Sua frase aqui', ctaLabel: 'Ver produtos', ctaHref: '/produtos', panels: [{ caption: 'Primeiro' }] } }
+    case 'colorShowcase':
+      return { ...base, type, settings: { title: 'Escolha a cor' } }
+    case 'mediaCards':
+      return { ...base, type, settings: { layout: 'mosaico', items: [] } }
+    case 'videoRail':
+      return { ...base, type, settings: { title: 'Nossos Reels', items: [] } }
     case 'roomVisualizer':
       return { ...base, type, settings: {
         title: 'Veja no seu ambiente',
