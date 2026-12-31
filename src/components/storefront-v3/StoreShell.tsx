@@ -17,11 +17,14 @@ import { StorefrontPixels } from './StorefrontPixels'
 import { AffiliateRefTracker } from './AffiliateRefTracker'
 import { StorefrontTracker } from './StorefrontTracker'
 import type { RenderCtx } from './RenderCtx'
+import { soAtacado } from '@/lib/storefront/data'
+import { FaixaAtacado } from './CompraAtacado'
 import { googleFontsHrefForDesign, collectSectionFontPairs, themeCssVars } from './helpers'
 import type { PageDesign } from '@/lib/storefront/v3/types'
 import { WhatsAppFloater } from '@/components/storefront/premium/WhatsAppFloater'
 
-export function StoreShell({ ctx }: { ctx: RenderCtx }) {
+/** `children` substitui as sections da página (rotas com conteúdo próprio, ex.: calculadora). */
+export function StoreShell({ ctx, children }: { ctx: RenderCtx; children?: React.ReactNode }) {
   const page: PageDesign = ctx.design.pages[ctx.page]
   const { header, footer } = ctx.design.globals
 
@@ -64,9 +67,11 @@ export function StoreShell({ ctx }: { ctx: RenderCtx }) {
         <SectionRenderer ctx={ctx} section={header} />
       </div>
 
+      {soAtacado(ctx.store) && <FaixaAtacado store={ctx.store} />}
+
       {/* Main — sections da pagina atual */}
       <main>
-        {page.sections.map(s => (
+        {children ?? page.sections.map(s => (
           <SectionRenderer key={s.id} ctx={ctx} section={s} />
         ))}
       </main>

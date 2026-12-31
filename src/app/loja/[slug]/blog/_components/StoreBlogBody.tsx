@@ -84,7 +84,7 @@ export function StoreBlogBody({
                     </div>
                     <div style={{ padding: '10px 12px' }}>
                       <div style={{ fontSize: 13.5, fontWeight: 600, lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{p.name}</div>
-                      <div style={{ marginTop: 6, fontSize: 15, fontWeight: 700, color: colors.primary }}>{formatBRL(p.price)}</div>
+                      {p.price > 0 && <div style={{ marginTop: 6, fontSize: 15, fontWeight: 700, color: colors.primary }}>{formatBRL(p.price)}</div>}
                     </div>
                   </Link>
                 ))}

@@ -28,6 +28,7 @@ export default async function CheckoutPage({ params }: Props) {
   const store = await getStore(slug)
   if (!store || store.status !== 'active') notFound()
   if (!store.payments_enabled) notFound() // pagamento desabilitado nesta loja
+  if (store.consumer_sales?.enabled === false) notFound() // loja só de farms/revendedores
 
   const design = store.design ?? DEFAULT_DESIGN
   return <CheckoutForm store={store} design={design} slug={slug} />

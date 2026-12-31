@@ -22,6 +22,8 @@ import { ReviewStars } from '@/components/storefront/ReviewStars'
 import { WhatsAppIcon } from '@/components/storefront/WhatsAppIcon'
 import { RoomVisualizerLauncher } from '../RoomVisualizerLauncher'
 import { AddToCartClient } from './AddToCartClient'
+import { CompraAtacado } from '../CompraAtacado'
+import { soAtacado } from '@/lib/storefront/data'
 import { ShareButtons } from './ShareButtons'
 
 export function ProductDetailLayoutSectionView({ ctx, section }: { ctx: RenderCtx; section: ProductDetailLayoutSection }) {
@@ -125,6 +127,11 @@ export function ProductDetailLayoutSectionView({ ctx, section }: { ctx: RenderCt
           )}
 
           {/* CTA real — stepper + adicionar ao carrinho (+ barra sticky mobile) */}
+          {soAtacado(ctx.store) ? (
+            <div className="mt-6">
+              <CompraAtacado store={ctx.store} mensagem={`Olá! Quero o preço de farm ou revenda do ${product.name}.`} />
+            </div>
+          ) : (
           <div className="mt-6 flex flex-col sm:flex-row gap-3">
             <div className="flex-1 min-w-0">
               <AddToCartClient
@@ -156,6 +163,7 @@ export function ProductDetailLayoutSectionView({ ctx, section }: { ctx: RenderCt
               </a>
             )}
           </div>
+          )}
 
           {/* Ambientador IA — "Veja no seu ambiente" (AH). Self-oculta se a loja não ativou. */}
           <RoomVisualizerLauncher slug={ctx.slug} productId={product.id} productName={product.name} productCategory={product.category} />

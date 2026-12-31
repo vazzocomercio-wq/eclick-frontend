@@ -7,7 +7,7 @@ import { ImageUploadField } from '@/components/storefront/ImageUploadField'
 import { useAlert } from '@/components/ui/dialog-provider'
 import {
   Store, Loader2, Save, AlertCircle, Globe, Palette, Search,
-  Share2, Check, ExternalLink, Settings, CreditCard, FileText, Plus, Trash2,
+  Share2, Check, ExternalLink, Settings, CreditCard, ShoppingBag, FileText, Plus, Trash2,
 } from 'lucide-react'
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'
@@ -46,8 +46,12 @@ interface StoreConfig {
   social_links: Record<string, string>
   pages: Record<string, { title: string; content: string }>
   payments_enabled: boolean
+  consumer_sales?: ConsumerSales | null
   status: 'setup' | 'active' | 'paused' | 'suspended'
 }
+
+interface ConsumerSales { enabled: boolean; reseller_name: string | null; reseller_url: string | null }
+const CONSUMIDOR_LIGADO: ConsumerSales = { enabled: true, reseller_name: null, reseller_url: null }
 
 async function token(): Promise<string | null> {
   const sb = createClient()
@@ -197,6 +201,8 @@ export default function StoreConfigPage() {
   )
 
   const theme = (getVal('theme') as StoreTheme) ?? {}
+  const consumidor = (getVal('consumer_sales') as ConsumerSales | null | undefined) ?? config.consumer_sales ?? CONSUMIDOR_LIGADO
+  const setConsumidor = (p: Partial<ConsumerSales>) => setVal('consumer_sales', { ...consumidor, ...p })
 
   return (
     <div className="p-4 sm:p-6 space-y-5 max-w-4xl mx-auto">
@@ -385,6 +391,35 @@ export default function StoreConfigPage() {
           onChange={v => setVal('pages', v)}
           slug={config.store_slug}
         />
+      </Section>
+
+      {/* Venda ao consumidor final */}
+      <Section title="Venda ao consumidor final" icon={<ShoppingBag size={12} className="text-cyan-400" />}>
+        <Field label="Vender ao consumidor nesta loja">
+          <input type="checkbox"
+            checked={consumidor.enabled}
+            onChange={e => setConsumidor({ enabled: e.target.checked })}
+            className="w-4 h-4 accent-cyan-400" />
+        </Field>
+        <p className="text-[11px] text-zinc-500 -mt-2 leading-snug">
+          Desligado, a loja mostra os produtos sem preço e sem carrinho, só para
+          farms e revendedores, e o servidor recusa compras. O consumidor é
+          encaminhado para o revendedor oficial abaixo.
+        </p>
+        {!consumidor.enabled && (
+          <>
+            <Field label="Revendedor oficial">
+              <input type="text" value={consumidor.reseller_name ?? ''} placeholder="Nome da loja"
+                onChange={e => setConsumidor({ reseller_name: e.target.value })}
+                className="w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-zinc-200" />
+            </Field>
+            <Field label="Endereço da loja do revendedor">
+              <input type="url" value={consumidor.reseller_url ?? ''} placeholder="https://"
+                onChange={e => setConsumidor({ reseller_url: e.target.value })}
+                className="w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-zinc-200" />
+            </Field>
+          </>
+        )}
       </Section>
 
       {/* Payments */}

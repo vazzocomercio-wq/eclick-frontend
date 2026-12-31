@@ -53,7 +53,7 @@ export function SiteHeader({ ctx, section }: { ctx: RenderCtx; section: SiteHead
         slug={ctx.slug}
         // Defaults retrocompatíveis: setting ausente no jsonb = mostrar
         showSearch={section.settings.showSearch ?? true}
-        showCart={section.settings.showCart ?? true}
+        showCart={(section.settings.showCart ?? true) && ctx.store.consumer_sales?.enabled !== false}
         showAccount={section.settings.showAccount ?? true}
         storeName={ctx.store.store_name}
         whatsappNumber={ctx.store.whatsapp_number}
