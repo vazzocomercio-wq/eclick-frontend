@@ -190,6 +190,13 @@ export default function LojaHubPage() {
             color="#00E5FF"
           />
           <ToolCard
+            href="/dashboard/loja/revenda"
+            icon={<Users size={20} />}
+            label="Farms e revendas"
+            description="Pedidos no atacado · clientes com login · tabelas de preço"
+            color="#4ADE50"
+          />
+          <ToolCard
             href="/dashboard/loja/cupons"
             icon={<Ticket size={20} />}
             label="Cupons"

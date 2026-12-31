@@ -32,6 +32,8 @@ export interface StorefrontStore {
   /** Venda ao consumidor final. Ausente/NULL = ligada. Desligada: a vitrine
    *  fica no ar sem preço e sem compra (o backend também bloqueia). */
   consumer_sales?:         { enabled: boolean; reseller_name: string | null; reseller_url: string | null } | null
+  /** Página de pedidos de farms e revendedores aberta (`/loja/<slug>/pedidos`). */
+  b2b_portal?:             boolean
   /** Paginas customizadas (sobre/contato/politica/etc). Chave = slug
    *  publico (`/loja/[slug]/p/[pageSlug]`). NULL/ausente = sem pagina. */
   pages?:                  Record<string, { title: string; content: string }> | null

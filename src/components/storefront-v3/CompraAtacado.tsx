@@ -16,9 +16,14 @@ export function CompraAtacado({ store, mensagem }: { store: StorefrontStore; men
   const { reseller_name, reseller_url } = store.consumer_sales ?? {}
   return (
     <div style={{ display: 'grid', gap: 10 }}>
+      {store.b2b_portal && (
+        <a href={`/loja/${store.store_slug}/pedidos`} style={{ ...base, background: 'var(--c-primary)', color: 'var(--c-on-accent)' }}>
+          Entrar e fazer o pedido
+        </a>
+      )}
       {store.whatsapp_number && (
         <a href={whatsappLink(store.whatsapp_number, mensagem)} target="_blank" rel="noopener noreferrer"
-          style={{ ...base, background: 'var(--c-primary)', color: 'var(--c-on-accent)' }}>
+          style={store.b2b_portal ? { ...base, color: 'var(--c-text)', border: '1px solid var(--c-border)' } : { ...base, background: 'var(--c-primary)', color: 'var(--c-on-accent)' }}>
           Pedir preço de farm ou revenda
         </a>
       )}
@@ -38,6 +43,7 @@ export function FaixaAtacado({ store }: { store: StorefrontStore }) {
   return (
     <p style={{ margin: 0, padding: '10px 16px', textAlign: 'center', fontSize: 14, background: 'var(--c-surface)', color: 'var(--c-text)', borderBottom: '1px solid var(--c-border)' }}>
       Vendemos para farms e revendedores.
+      {store.b2b_portal && <>{' '}<a href={`/loja/${store.store_slug}/pedidos`} style={{ color: 'inherit', fontWeight: 700, textDecoration: 'underline' }}>Fazer pedido</a>.</>}
       {reseller_url && <> Para uso próprio, compre com o revendedor oficial{' '}
         <a href={reseller_url} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', fontWeight: 700, textDecoration: 'underline' }}>
           {reseller_name ?? 'autorizado'}
