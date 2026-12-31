@@ -124,9 +124,12 @@ export function CalculadoraPeca({ slug, filamentos, pagamentoOnline, atacado }: 
   return (
     <div className="mx-auto px-4 py-8 md:py-14" style={{ maxWidth: 1160 }}>
       <h1 style={{ margin: 0, fontFamily: 'var(--f-heading)', fontSize: 'clamp(30px, 5vw, 48px)', lineHeight: 1.08, fontWeight: 700, textWrap: 'balance' }}>
-        Diga o que vai imprimir. A gente calcula os rolos.
+        Clickmetria
       </h1>
-      <p style={{ margin: '12px 0 0', maxWidth: '62ch', color: 'var(--c-text-muted)', fontSize: 17 }}>
+      <p style={{ margin: '12px 0 0', fontFamily: 'var(--f-heading)', fontSize: 'clamp(19px, 2.4vw, 24px)', lineHeight: 1.3 }}>
+        Diga o que vai imprimir. A gente calcula os rolos.
+      </p>
+      <p style={{ margin: '8px 0 0', maxWidth: '62ch', color: 'var(--c-text-muted)', fontSize: 17 }}>
         Envie o arquivo fatiado para ler o peso e as cores, ou digite o peso da peça.
       </p>
 

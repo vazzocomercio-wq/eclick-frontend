@@ -36,6 +36,7 @@ export function StoreShell({ ctx, children }: { ctx: RenderCtx; children?: React
   // hover na cor de destaque). Aplica no documento só nas páginas da vitrine.
   const c = ctx.theme.colors
   const scrollbarCss = `
+    ${header.settings.sticky ? 'html { scroll-padding-top: 64px; }' : ''}
     html { scrollbar-width: thin; scrollbar-color: ${c.textMuted} ${c.background}; }
     ::-webkit-scrollbar { width: 12px; height: 12px; }
     ::-webkit-scrollbar-track { background: ${c.background}; }

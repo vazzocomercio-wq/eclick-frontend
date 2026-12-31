@@ -22,6 +22,10 @@ import {
   RichText, Testimonials, LogoList, Faq, Newsletter, VideoBlock, CustomHtml,
   CartLayout, CheckoutLayout, WhatsappCatalog, LeadForm, RoomVisualizer,
 } from './sections'
+import { VideoHero } from './sections/vitrine/VideoHero'
+import { ColorShowcase } from './sections/vitrine/ColorShowcase'
+import { MediaCards } from './sections/vitrine/MediaCards'
+import { VideoRail } from './sections/vitrine/VideoRail'
 
 export function SectionRenderer({ ctx, section }: { ctx: RenderCtx; section: Section }) {
   // Visibility: sempre renderiza no SSR, mas adiciona classe que esconde em mobile/desktop
@@ -67,6 +71,10 @@ export function SectionRenderer({ ctx, section }: { ctx: RenderCtx; section: Sec
     case 'whatsappCatalog':    inner = <WhatsappCatalog ctx={ctx} section={section} />; break
     case 'leadForm':           inner = <LeadForm ctx={ctx} section={section} />; break
     case 'roomVisualizer':     inner = <RoomVisualizer ctx={ctx} section={section} />; break
+    case 'videoHero':          inner = <VideoHero ctx={ctx} section={section} />; break
+    case 'colorShowcase':      inner = <ColorShowcase ctx={ctx} section={section} />; break
+    case 'mediaCards':         inner = <MediaCards ctx={ctx} section={section} />; break
+    case 'videoRail':          inner = <VideoRail ctx={ctx} section={section} />; break
   }
 
   return (

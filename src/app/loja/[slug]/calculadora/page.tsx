@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const store = await getStore(slug)
   if (!store) return {}
   return {
-    title:       `Calculadora de filamento | ${store.store_name}`,
+    title:       `Clickmetria: calculadora de filamento | ${store.store_name}`,
     description: 'Envie o arquivo fatiado ou digite o peso da peça e veja quantos rolos comprar e quanto custa cada impressão.',
   }
 }
