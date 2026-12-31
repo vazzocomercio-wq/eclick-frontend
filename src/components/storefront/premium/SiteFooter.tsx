@@ -2,21 +2,24 @@
  * Rodape rico (v2) — variante `columns` (escuro, colunas de links +
  * newsletter) ou `minimal` (marca + redes). Newsletter e visual nesta
  * fase; a inscricao real entra com o modulo de marketing.
+ *
+ * NAO usar async/getTranslations aqui: CheckoutForm e OrderResult sao client
+ * components e importam este rodape (com async o checkout inteiro da 500).
  */
 
-import { getTranslations } from 'next-intl/server'
+import { useTranslations } from 'next-intl'
 import type { Section } from '@/lib/storefront/types'
 import type { StorefrontStore } from '@/lib/storefront/data'
 import { darkColor, bestContrast, alpha, onAccentColor } from '@/lib/storefront/theme'
 import type { RenderCtx } from '../renderCtx'
 
-export async function SiteFooter({ store, section, ctx }: {
+export function SiteFooter({ store, section, ctx }: {
   store: StorefrontStore
   section: Extract<Section, { type: 'siteFooter' }>
   ctx: RenderCtx
 }) {
   const { colors } = ctx.theme
-  const t = await getTranslations('storefront')
+  const t = useTranslations('storefront')
   const columns = section.variant === 'columns'
   const bg = columns ? darkColor(ctx.theme) : colors.surface
   const fg = columns ? bestContrast(bg) : colors.text

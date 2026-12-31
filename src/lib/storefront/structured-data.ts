@@ -46,7 +46,8 @@ export function productJsonLd(store: StorefrontStore, product: StorefrontProduct
     mpn:         product.model ?? undefined,
     gtin13:      product.gtin ?? undefined,
     brand:       product.brand ? { '@type': 'Brand', name: product.brand } : undefined,
-    offers: {
+    // Sem preço público (loja só de atacado) não existe Offer válida.
+    offers: !price ? undefined : {
       '@type':         'Offer',
       url:             `${baseUrl}/produto/${product.id}`,
       priceCurrency:   'BRL',

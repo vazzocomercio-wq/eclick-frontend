@@ -251,7 +251,7 @@ export function CheckoutForm({ store, design, slug }: {
             </Link>
           </div>
         ) : (
-          <form onSubmit={submit} className="mt-6 grid lg:grid-cols-[1fr_360px] gap-8">
+          <form onSubmit={submit} className="mt-6 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_360px] gap-8">
             {/* Cliente */}
             <div className="space-y-5">
               <Card title={t('checkout.customer.title')} ctx={ctx}>
@@ -373,7 +373,7 @@ export function CheckoutForm({ store, design, slug }: {
                         onChange={e => setCouponInput(e.target.value.toUpperCase())}
                         onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void applyCoupon() } }}
                         placeholder="DIGITE O CÓDIGO"
-                        className="flex-1 px-3 py-2 text-sm outline-none uppercase"
+                        className="flex-1 min-w-0 px-3 py-2 text-sm outline-none uppercase"
                         style={{
                           background: colors.surface, color: colors.text,
                           border: `1px solid ${colors.border}`, borderRadius: ctx.radius,

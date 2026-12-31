@@ -29,6 +29,9 @@ export interface StorefrontStore {
    *  de produto oferecem "Finalizar compra" (redirect pra /checkout) ao
    *  inves de so "Finalizar pelo WhatsApp". */
   payments_enabled?:       boolean
+  /** Venda ao consumidor final. Ausente/NULL = ligada. Desligada: a vitrine
+   *  fica no ar sem preço e sem compra (o backend também bloqueia). */
+  consumer_sales?:         { enabled: boolean; reseller_name: string | null; reseller_url: string | null } | null
   /** Paginas customizadas (sobre/contato/politica/etc). Chave = slug
    *  publico (`/loja/[slug]/p/[pageSlug]`). NULL/ausente = sem pagina. */
   pages?:                  Record<string, { title: string; content: string }> | null
@@ -243,6 +246,11 @@ export async function getProduct(
 
 export function formatBRL(value: number): string {
   return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+}
+
+/** A loja atende só farms/revendedores? (consumer_sales.enabled = false) */
+export function soAtacado(store: Pick<StorefrontStore, 'consumer_sales'>): boolean {
+  return store.consumer_sales?.enabled === false
 }
 
 /** Monta um link wa.me com mensagem opcional pre-preenchida. */

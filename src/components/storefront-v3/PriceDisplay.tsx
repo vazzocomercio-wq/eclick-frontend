@@ -46,6 +46,8 @@ export function PriceDisplay({ product, settings, variant = 'card', inlineBadge 
   // Preço efetivo: server já calculou (effective_price); fallback pro price.
   const original  = Number(product.price ?? 0)
   const effective = Number(product.effective_price ?? product.price ?? 0)
+  // Sem preço público (loja só de atacado): não mostra "R$ 0,00".
+  if (!(effective > 0)) return null
   const onSale    = Boolean(product.on_sale) || (effective > 0 && effective < original)
   const discount  = Number(product.discount_pct ?? (onSale && original > 0 ? Math.round(((original - effective) / original) * 100) : 0))
 

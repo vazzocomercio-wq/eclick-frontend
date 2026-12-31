@@ -51,6 +51,8 @@ export function HeaderActions({ nav, slug, showSearch, showCart, showAccount, st
     border: '1px solid var(--c-border)', borderRadius: 'var(--r)',
     padding: '6px 10px', background: 'var(--c-surface)',
   }
+  // O display inline destes estilos vence o 'hidden' do Tailwind: pra esconder
+  // por tamanho de tela use sempre a forma com '!' (max-md:!hidden / md:!hidden).
   const iconLinkStyle: React.CSSProperties = {
     color: 'var(--c-text)', minHeight: 44, minWidth: 44,
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
@@ -61,7 +63,7 @@ export function HeaderActions({ nav, slug, showSearch, showCart, showAccount, st
     <div className="flex items-center gap-1 md:gap-2">
       {/* Busca desktop (inline) — maior em telas grandes */}
       {showSearch && (
-        <form onSubmit={goSearch} className="hidden md:flex md:w-64 lg:w-80" style={{ ...boxStyle, padding: '9px 14px' }}>
+        <form onSubmit={goSearch} className="max-md:!hidden md:w-64 lg:w-80" style={{ ...boxStyle, padding: '9px 14px' }}>
           <Search size={18} style={{ color: 'var(--c-text-muted)', flexShrink: 0 }} />
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar produtos…"
             aria-label="Buscar produtos" style={{ ...fieldStyle, fontSize: 15 }} />
@@ -71,7 +73,7 @@ export function HeaderActions({ nav, slug, showSearch, showCart, showAccount, st
       {/* Conta (desktop) */}
       {showAccount && (
         <a href={`/loja/${slug}/conta`} aria-label="Minha conta"
-          className="hidden md:inline-flex" style={iconLinkStyle}>
+          className="max-md:!hidden" style={iconLinkStyle}>
           <User size={21} />
         </a>
       )}
@@ -82,7 +84,7 @@ export function HeaderActions({ nav, slug, showSearch, showCart, showAccount, st
       )}
 
       {/* Hambúrguer (mobile) */}
-      <button className="md:hidden" onClick={() => setOpen(true)} aria-label="Abrir menu"
+      <button className="md:!hidden" onClick={() => setOpen(true)} aria-label="Abrir menu"
         style={{ color: 'var(--c-text)', minHeight: 44, minWidth: 44, background: 'transparent', border: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
         <Menu size={22} />
       </button>
