@@ -283,6 +283,7 @@ const SECTIONS: NavSection[] = [
     items: [
       { labelKey: 'items.lojaHub',       href: '/dashboard/loja',           icon: <LayoutDashboard size={15} /> },
       { labelKey: 'items.lojaConfig',    href: '/dashboard/store/config',   icon: <Store size={15} /> },
+      { labelKey: 'items.lojaRevenda',   href: '/dashboard/loja/revenda',   icon: <Users size={15} /> },
       { labelKey: 'items.lojaDesigner',  href: '/dashboard/store/designer-v3', icon: <Palette size={15} /> },
       { labelKey: 'items.lojaCupons',    href: '/dashboard/loja/cupons',    icon: <Tag size={15} /> },
       { labelKey: 'items.lojaFrete',     href: '/dashboard/loja/frete',     icon: <Truck size={15} /> },
