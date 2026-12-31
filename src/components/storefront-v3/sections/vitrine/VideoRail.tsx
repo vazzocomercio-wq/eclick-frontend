@@ -45,7 +45,7 @@ export function VideoRail({ section }: { ctx: RenderCtx; section: VideoRailSecti
         <div className={`grid items-center gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14 ${lista.length ? 'mb-20' : ''}`}>
           <Video item={featured} largo tocando={aberto === 'destaque'} onPlay={() => setAberto('destaque')} />
           <div>
-            <h2 style={{ margin: 0, fontFamily: 'var(--f-heading)', fontWeight: 500, fontSize: 'clamp(1.7rem, 1.2rem + 1.7vw, 2.6rem)', lineHeight: 1.12, letterSpacing: '-0.02em', textWrap: 'balance' }}>{featured.title}</h2>
+            <h2 style={{ margin: 0, fontFamily: 'var(--f-heading)', fontWeight: 600, fontSize: 'clamp(1.7rem, 1.2rem + 1.7vw, 2.6rem)', lineHeight: 1.12, letterSpacing: '-0.02em', textWrap: 'balance' }}>{featured.title}</h2>
             {featured.text && <p style={{ marginTop: 16, maxWidth: '48ch', lineHeight: 1.6, color: 'var(--c-text-muted)' }}>{featured.text}</p>}
           </div>
         </div>

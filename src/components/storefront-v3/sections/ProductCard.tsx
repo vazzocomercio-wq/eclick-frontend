@@ -11,6 +11,7 @@ import type { RenderCtx } from '../RenderCtx'
 import { PriceDisplay, SaleBadge } from '../PriceDisplay'
 import { findBonusBadge, BonusBadge } from '../bonusBadge'
 import { WishlistButton } from '../WishlistButton'
+import { Carretel, corDoProduto } from './vitrine/cores'
 import { ReviewStars } from '@/components/storefront/ReviewStars'
 
 export function ProductCard({ ctx, product, variant }: {
@@ -19,6 +20,7 @@ export function ProductCard({ ctx, product, variant }: {
   variant: 'compact' | 'detailed' | 'minimal'
 }) {
   const img = product.photo_urls?.[0]
+  const cor = img ? null : corDoProduto(product) // sem foto: desenho do carretel na cor
   // Categoria só quando é nome legível — esconde código cru do ML (MLB1586 etc).
   const humanCategory = product.category && !/^MLB\d+$/i.test(product.category) ? product.category : null
   const showCategory = variant !== 'minimal' && !!humanCategory
@@ -37,12 +39,12 @@ export function ProductCard({ ctx, product, variant }: {
       href={`/loja/${ctx.slug}/produto/${product.id}`}
       style={{ display: 'block', textDecoration: 'none', color: 'var(--c-text)' }}
     >
-      <div style={{ position: 'relative', aspectRatio: '1 / 1', overflow: 'hidden', borderRadius: 'var(--r)', background: 'transparent' }}>
+      <div style={{ position: 'relative', aspectRatio: '1 / 1', overflow: 'hidden', borderRadius: 'var(--r)', background: cor ? 'var(--c-surface)' : 'transparent' }}>
         {img
           ? /* eslint-disable-next-line @next/next/no-img-element */
             <img src={img} alt={product.name} loading="lazy"
               style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', padding: 4, boxSizing: 'border-box', display: 'block' }} />
-          : null}
+          : cor && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', padding: '12%' }}><Carretel cor={cor} className="max-w-full" /></div>}
         <div style={{ position: 'absolute', top: 8, right: 8, zIndex: 2 }}>
           <WishlistButton slug={ctx.slug} productId={product.id} size="sm" />
         </div>

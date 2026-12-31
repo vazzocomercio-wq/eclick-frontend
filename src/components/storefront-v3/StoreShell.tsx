@@ -23,6 +23,12 @@ import { googleFontsHrefForDesign, collectSectionFontPairs, themeCssVars } from 
 import type { PageDesign } from '@/lib/storefront/v3/types'
 import { WhatsAppFloater } from '@/components/storefront/premium/WhatsAppFloater'
 
+/** Paleta escura pro cabeçalho e o rodapé de uma loja clara (settings.tone). */
+const ESCURO = {
+  '--c-bg': '#04090B', '--c-surface': '#0E1619', '--c-primary': '#5DDCE1', '--c-on-accent': '#04252A',
+  '--c-text': '#F4F8F9', '--c-text-muted': '#A3B3B8', '--c-border': '#22303A',
+} as React.CSSProperties
+
 /** `children` substitui as sections da página (rotas com conteúdo próprio, ex.: calculadora). */
 export function StoreShell({ ctx, children }: { ctx: RenderCtx; children?: React.ReactNode }) {
   const page: PageDesign = ctx.design.pages[ctx.page]
@@ -35,8 +41,9 @@ export function StoreShell({ ctx, children }: { ctx: RenderCtx; children?: React
   // Barra de rolagem na paleta da loja (track cor de fundo, thumb taupe,
   // hover na cor de destaque). Aplica no documento só nas páginas da vitrine.
   const c = ctx.theme.colors
+  const lojaCompleta = header.settings.variant === 'loja'
   const scrollbarCss = `
-    ${header.settings.sticky ? 'html { scroll-padding-top: 64px; }' : ''}
+    ${header.settings.sticky ? 'html { scroll-padding-top: ${lojaCompleta ? 128 : 64}px; }' : ''}
     html { scrollbar-width: thin; scrollbar-color: ${c.textMuted} ${c.background}; }
     ::-webkit-scrollbar { width: 12px; height: 12px; }
     ::-webkit-scrollbar-track { background: ${c.background}; }
@@ -58,8 +65,11 @@ export function StoreShell({ ctx, children }: { ctx: RenderCtx; children?: React
       <AffiliateRefTracker slug={ctx.slug} />
       <StorefrontTracker slug={ctx.slug} page={ctx.page} productId={(ctx.products ?? [])[0]?.id} />
 
+      {lojaCompleta && soAtacado(ctx.store) && <div style={ESCURO}><FaixaAtacado store={ctx.store} /></div>}
+
       {/* Header global (sticky se configurado) */}
       <div style={{
+        ...(header.settings.tone === 'dark' ? ESCURO : {}),
         position: header.settings.sticky ? 'sticky' : 'relative',
         top: 0, zIndex: 30,
         background: 'var(--c-bg)',
@@ -68,7 +78,7 @@ export function StoreShell({ ctx, children }: { ctx: RenderCtx; children?: React
         <SectionRenderer ctx={ctx} section={header} />
       </div>
 
-      {soAtacado(ctx.store) && <FaixaAtacado store={ctx.store} />}
+      {!lojaCompleta && soAtacado(ctx.store) && <FaixaAtacado store={ctx.store} />}
 
       {/* Main — sections da pagina atual */}
       <main>
@@ -78,7 +88,7 @@ export function StoreShell({ ctx, children }: { ctx: RenderCtx; children?: React
       </main>
 
       {/* Footer global */}
-      <div style={{ borderTop: '1px solid var(--c-border)', marginTop: 40 }}>
+      <div style={{ ...(footer.settings.tone === 'dark' ? { ...ESCURO, background: 'var(--c-bg)' } : { marginTop: 40 }), borderTop: '1px solid var(--c-border)' }}>
         <SectionRenderer ctx={ctx} section={footer} />
       </div>
 

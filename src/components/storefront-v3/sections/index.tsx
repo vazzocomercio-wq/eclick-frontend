@@ -6,6 +6,7 @@
  * O switch em SectionRenderer.tsx importa todos os nomes daqui.
  */
 
+import { CabecalhoLoja } from './vitrine/CabecalhoLoja'
 import type { RenderCtx } from '../RenderCtx'
 import type {
   SiteHeaderSection, SiteFooterSection, AnnouncementBarSection, BreadcrumbSection,
@@ -19,6 +20,7 @@ import { WhatsAppIcon } from '@/components/storefront/WhatsAppIcon'
 // ── Navegação básica (inline aqui) ──
 
 export function SiteHeader({ ctx, section }: { ctx: RenderCtx; section: SiteHeaderSection }) {
+  if (section.settings.variant === 'loja') return <CabecalhoLoja ctx={ctx} section={section} />
   const { logoText, logoUrl, logoMaxHeight, nav } = section.settings
   // Fallback: se logoUrl do header v3 vazio, usa logo_url da store_config
   // (campo principal de identidade da loja). Permite subir 1 vez e refletir.

@@ -51,6 +51,7 @@ const SECTION_LABELS: Record<SectionType, string> = {
   leadForm: 'Formulário (lead)',
   roomVisualizer: 'Ambientador IA',
   videoHero: 'Topo com vídeos', colorShowcase: 'Escolha de cor', mediaCards: 'Banners e cartões', videoRail: 'Carrossel de Reels',
+  heroSlides: 'Banner em slides', materialRail: 'Linhas em círculos', usageTabs: 'O que vai imprimir', ctaBand: 'Faixa com botão',
 }
 
 interface Props {
@@ -441,8 +442,8 @@ function SettingsEditor({ section, onChange, setSettings }: {
         <>
           <Field label="Variante">
             <Select value={s.settings.variant}
-              options={[['split','Logo à esquerda'],['centered','Logo centralizado'],['minimal','Minimalista']]}
-              onChange={v => setSettings({ variant: v as 'centered' | 'split' | 'minimal' })} />
+              options={[['split','Logo à esquerda'],['centered','Logo centralizado'],['minimal','Minimalista'],['loja','Loja: busca grande e menu de linhas']]}
+              onChange={v => setSettings({ variant: v as 'centered' | 'split' | 'minimal' | 'loja' })} />
           </Field>
           <Field label="Sticky (fixo no topo)"><Toggle value={s.settings.sticky} onChange={v => setSettings({ sticky: v })} /></Field>
           <Field label="Mostrar busca"><Toggle value={s.settings.showSearch} onChange={v => setSettings({ showSearch: v })} /></Field>
@@ -1007,6 +1008,10 @@ function SettingsEditor({ section, onChange, setSettings }: {
     case 'colorShowcase':
     case 'mediaCards':
     case 'videoRail':
+    case 'heroSlides':
+    case 'materialRail':
+    case 'usageTabs':
+    case 'ctaBand':
       return <VitrineEditor section={section} onChange={setSettings} />
     case 'videoBlock': {
       const s = section as VideoBlockSection
