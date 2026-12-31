@@ -19,6 +19,8 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import { createClient } from '@/lib/supabase'
+import { cabecalhoLoja } from '@/lib/loja-selecionada'
+import { SeletorLoja } from '@/components/loja/SeletorLoja'
 import { CreditCard, Loader2, Save, ChevronLeft, Eye } from 'lucide-react'
 import Link from 'next/link'
 
@@ -64,7 +66,7 @@ export default function PagamentosPage() {
     void (async () => {
       try {
         const token = await fetchToken()
-        const headers = { Authorization: `Bearer ${token}` }
+        const headers = { Authorization: `Bearer ${token}`, ...cabecalhoLoja() }
         const [res, gwRes] = await Promise.all([
           fetch(`${BACKEND}/store/config`, { headers }),
           fetch(`${BACKEND}/storefront-orders/gateway-status`, { headers }),
@@ -89,7 +91,7 @@ export default function PagamentosPage() {
       const token = await fetchToken()
       const res = await fetch(`${BACKEND}/store/config`, {
         method: 'PATCH',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...cabecalhoLoja() },
         body: JSON.stringify({ payment_display_settings: settings }),
       })
       if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`)
@@ -117,6 +119,7 @@ export default function PagamentosPage() {
 
   return (
     <div className="p-6 max-w-[1200px] mx-auto space-y-6">
+      <SeletorLoja />
       {/* Header */}
       <div>
         <Link href="/dashboard/loja" className="text-xs text-zinc-500 hover:text-cyan-400 inline-flex items-center gap-1 mb-2">

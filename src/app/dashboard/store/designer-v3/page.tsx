@@ -20,6 +20,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
+import { cabecalhoLoja } from '@/lib/loja-selecionada'
 import { ArrowLeft, Loader2, Smartphone, Tablet, Monitor, AlertCircle, Save, Sparkles, History, Upload } from 'lucide-react'
 import type { StorefrontDesignV3 } from '@/lib/storefront/v3/types'
 import { DEFAULT_DESIGN_V3 } from '@/lib/storefront/v3/templates'
@@ -64,8 +65,8 @@ export default function DesignerV3Page() {
         if (!token) { setError('Sem sessão.'); setLoading(false); return }
 
         const [designRes, configRes] = await Promise.all([
-          fetch(`${BACKEND}/store/config/design-v3`, { headers: { Authorization: `Bearer ${token}` } }),
-          fetch(`${BACKEND}/store/config`,           { headers: { Authorization: `Bearer ${token}` } }),
+          fetch(`${BACKEND}/store/config/design-v3`, { headers: { Authorization: `Bearer ${token}`, ...cabecalhoLoja() } }),
+          fetch(`${BACKEND}/store/config`,           { headers: { Authorization: `Bearer ${token}`, ...cabecalhoLoja() } }),
         ])
         if (designRes.ok) {
           const { design: d } = await designRes.json()
@@ -125,7 +126,7 @@ export default function DesignerV3Page() {
       const token = session.session?.access_token
       const res = await fetch(`${BACKEND}/store/config/design-v3`, {
         method:  'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...cabecalhoLoja() },
         body:    JSON.stringify({ design: next }),
       })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -201,7 +202,7 @@ export default function DesignerV3Page() {
                 const token = session.session?.access_token
                 const res = await fetch(`${BACKEND}/store/config/design-v3/publish`, {
                   method:  'POST',
-                  headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                  headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...cabecalhoLoja() },
                   body:    JSON.stringify({}),
                 })
                 if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -250,7 +251,7 @@ export default function DesignerV3Page() {
               const token = session.session?.access_token
               const res = await fetch(`${BACKEND}/store/config/design-v3/revert/${versionId}`, {
                 method:  'POST',
-                headers: { Authorization: `Bearer ${token}` },
+                headers: { Authorization: `Bearer ${token}`, ...cabecalhoLoja() },
               })
               if (!res.ok) throw new Error(`HTTP ${res.status}`)
               const { design: reverted } = await res.json()
@@ -277,7 +278,7 @@ export default function DesignerV3Page() {
               const token = session.session?.access_token
               const res = await fetch(`${BACKEND}/store/config/design-v3/apply-template`, {
                 method:  'POST',
-                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...cabecalhoLoja() },
                 body:    JSON.stringify({ templateKey: key }),
               })
               if (!res.ok) {
@@ -308,7 +309,7 @@ export default function DesignerV3Page() {
               const token = session.session?.access_token
               const res = await fetch(`${BACKEND}/store/config/design-v3/generate`, {
                 method:  'POST',
-                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...cabecalhoLoja() },
                 body:    JSON.stringify({ prompt }),
               })
               if (!res.ok) {

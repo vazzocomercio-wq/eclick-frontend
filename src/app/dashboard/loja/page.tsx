@@ -16,6 +16,8 @@
 import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
+import { cabecalhoLoja } from '@/lib/loja-selecionada'
+import { SeletorLoja } from '@/components/loja/SeletorLoja'
 import {
   Store, Palette, Ticket, Truck, ShoppingCart, Layers, Package, Sparkles,
   Megaphone, Gift, BarChart3, Loader2, AlertCircle, ExternalLink, Plus,
@@ -38,6 +40,7 @@ interface StoreConfig {
   meta_pixel_id?:         string | null
   tiktok_pixel_id?:       string | null
   gtm_id?:                string | null
+  is_primary?:            boolean
 }
 
 interface Stats {
@@ -64,7 +67,7 @@ export default function LojaHubPage() {
     void (async () => {
       try {
         const token = await fetchToken()
-        const headers = { Authorization: `Bearer ${token}` }
+        const headers = { Authorization: `Bearer ${token}`, ...cabecalhoLoja() }
         const [cfgRes, couponsRes, shippingRes, countRes] = await Promise.all([
           fetch(`${BACKEND}/store/config`,            { headers }),
           fetch(`${BACKEND}/coupons`,                 { headers }),
@@ -115,8 +118,17 @@ export default function LojaHubPage() {
     ? Number(!!config.google_analytics_id) + Number(!!config.meta_pixel_id) + Number(!!config.tiktok_pixel_id) + Number(!!config.gtm_id)
     : 0
 
+  const secundaria = config?.is_primary === false
+
   return (
     <div className="p-4 sm:p-6 max-w-6xl mx-auto space-y-6">
+      <SeletorLoja />
+      {secundaria && (
+        <p className="rounded-lg border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-200">
+          Esta é uma loja adicional. Cupons, frete, cashback, blog e campanhas existem só na loja principal.
+        </p>
+      )}
+
       {/* Header com status da loja */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-3">
@@ -168,7 +180,7 @@ export default function LojaHubPage() {
         <h2 className="text-xs font-medium uppercase tracking-wide mb-3" style={{ color: '#a1a1aa' }}>
           Ferramentas da loja
         </h2>
-        <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
+        <Ferramentas secundaria={secundaria}>
           <ToolCard
             href="/dashboard/store/designer-v3"
             icon={<Palette size={20} />}
@@ -345,12 +357,13 @@ export default function LojaHubPage() {
             badge="BETA"
             color="#eab308"
           />
-        </div>
+        </Ferramentas>
       </div>
 
       {/* Em breve / pendentes — vazio (todas as features entregues 🎉) */}
 
-      {/* Quick actions */}
+      {/* Quick actions — são da loja principal */}
+      {!secundaria && (
       <div className="rounded-lg p-4" style={{ background: 'rgba(0,229,255,0.05)', border: '1px solid rgba(0,229,255,0.2)' }}>
         <h2 className="text-sm font-medium mb-2 flex items-center gap-2" style={{ color: '#00E5FF' }}>
           <Plus size={14} /> Ações rápidas
@@ -381,6 +394,18 @@ export default function LojaHubPage() {
           )}
         </div>
       </div>
+      )}
+    </div>
+  )
+}
+
+/** Ferramentas que já trabalham por loja. As demais mexeriam na principal. */
+const FERRAMENTAS_POR_LOJA = ['/dashboard/store/designer-v3', '/dashboard/store/config', '/dashboard/loja/pagamentos']
+
+function Ferramentas({ secundaria, children }: { secundaria: boolean; children: React.ReactElement<{ href: string }>[] }) {
+  return (
+    <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
+      {secundaria ? children.filter(c => FERRAMENTAS_POR_LOJA.includes(c.props.href)) : children}
     </div>
   )
 }

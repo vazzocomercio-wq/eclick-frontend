@@ -71,6 +71,7 @@ export function SectionRenderer({ ctx, section }: { ctx: RenderCtx; section: Sec
 
   return (
     <section
+      id={section.id}
       data-section-id={section.id}
       data-section-type={section.type}
       className={visCls}

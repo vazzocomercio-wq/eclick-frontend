@@ -3,6 +3,9 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useTranslations } from 'next-intl'
 import { createClient } from '@/lib/supabase'
+import { cabecalhoLoja } from '@/lib/loja-selecionada'
+import { SeletorLoja } from '@/components/loja/SeletorLoja'
+import { ProdutosDaLoja } from '@/components/loja/ProdutosDaLoja'
 import { ImageUploadField } from '@/components/storefront/ImageUploadField'
 import { useAlert } from '@/components/ui/dialog-provider'
 import {
@@ -47,6 +50,8 @@ interface StoreConfig {
   pages: Record<string, { title: string; content: string }>
   payments_enabled: boolean
   consumer_sales?: ConsumerSales | null
+  is_primary?: boolean
+  show_out_of_stock?: boolean
   status: 'setup' | 'active' | 'paused' | 'suspended'
 }
 
@@ -63,7 +68,7 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const t = await token()
   const res = await fetch(`${BACKEND}${path}`, {
     ...init,
-    headers: { 'Content-Type': 'application/json', ...(t ? { Authorization: `Bearer ${t}` } : {}), ...(init?.headers ?? {}) },
+    headers: { 'Content-Type': 'application/json', ...(t ? { Authorization: `Bearer ${t}` } : {}), ...cabecalhoLoja(), ...(init?.headers ?? {}) },
   })
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
@@ -221,6 +226,8 @@ export default function StoreConfigPage() {
           <AlertCircle size={14} /> {error}
         </div>
       )}
+
+      <SeletorLoja permitirCriar />
 
       {/* Status banner */}
       <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-3 flex items-center justify-between flex-wrap gap-3">
@@ -392,6 +399,18 @@ export default function StoreConfigPage() {
           slug={config.store_slug}
         />
       </Section>
+
+      {/* Vitrine da loja secundária */}
+      {config.is_primary === false && (
+        <Section title="Produtos desta loja" icon={<Store size={12} className="text-cyan-400" />}>
+          <Field label="Mostrar também produtos sem estoque">
+            <input type="checkbox" checked={Boolean(getVal('show_out_of_stock'))}
+              onChange={e => setVal('show_out_of_stock', e.target.checked)}
+              className="w-4 h-4 accent-cyan-400" />
+          </Field>
+          <ProdutosDaLoja storeId={config.id} />
+        </Section>
+      )}
 
       {/* Venda ao consumidor final */}
       <Section title="Venda ao consumidor final" icon={<ShoppingBag size={12} className="text-cyan-400" />}>

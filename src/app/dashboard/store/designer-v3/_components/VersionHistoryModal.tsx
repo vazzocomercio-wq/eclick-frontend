@@ -9,6 +9,7 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import { X, History, Loader2, RotateCcw, Sparkles, LayoutTemplate, Save, Check } from 'lucide-react'
+import { cabecalhoLoja } from '@/lib/loja-selecionada'
 import { useConfirm } from '@/components/ui/dialog-provider'
 
 interface Version {
@@ -43,7 +44,7 @@ export function VersionHistoryModal({ onClose, onRevert, fetchUrl, authToken }: 
     setLoading(true); setError(null)
     try {
       const token = await authToken()
-      const res = await fetch(fetchUrl, { headers: { Authorization: `Bearer ${token}` } })
+      const res = await fetch(fetchUrl, { headers: { Authorization: `Bearer ${token}`, ...cabecalhoLoja() } })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const { versions: list } = await res.json()
       setVersions(list)
