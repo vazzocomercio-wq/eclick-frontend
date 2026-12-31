@@ -66,7 +66,7 @@ export default async function StorefrontPage({ params }: Props) {
     // vinculado inteiro — só as origens realmente usadas nas seções da home.
     const productsBySource = await getProductsBySourceForPage(slug, resolved.design, 'home', 24)
     // A escolha de cor precisa do catálogo inteiro, não só dos primeiros 24.
-    const comCores = resolved.design.pages.home.sections.some(s => s.type === 'colorShowcase') && products.length === 24
+    const comCores = resolved.design.pages.home.sections.some(s => ['colorShowcase', 'materialRail', 'usageTabs'].includes(s.type)) && products.length === 24
       ? await getProducts(slug, 60) : products
     return (
       <>

@@ -26,6 +26,10 @@ import { VideoHero } from './sections/vitrine/VideoHero'
 import { ColorShowcase } from './sections/vitrine/ColorShowcase'
 import { MediaCards } from './sections/vitrine/MediaCards'
 import { VideoRail } from './sections/vitrine/VideoRail'
+import { HeroSlides } from './sections/vitrine/HeroSlides'
+import { MaterialRail } from './sections/vitrine/MaterialRail'
+import { UsageTabs } from './sections/vitrine/UsageTabs'
+import { CtaBand } from './sections/vitrine/CtaBand'
 
 export function SectionRenderer({ ctx, section }: { ctx: RenderCtx; section: Section }) {
   // Visibility: sempre renderiza no SSR, mas adiciona classe que esconde em mobile/desktop
@@ -75,6 +79,10 @@ export function SectionRenderer({ ctx, section }: { ctx: RenderCtx; section: Sec
     case 'colorShowcase':      inner = <ColorShowcase ctx={ctx} section={section} />; break
     case 'mediaCards':         inner = <MediaCards ctx={ctx} section={section} />; break
     case 'videoRail':          inner = <VideoRail ctx={ctx} section={section} />; break
+    case 'heroSlides':         inner = <HeroSlides ctx={ctx} section={section} />; break
+    case 'materialRail':       inner = <MaterialRail ctx={ctx} section={section} />; break
+    case 'usageTabs':          inner = <UsageTabs ctx={ctx} section={section} />; break
+    case 'ctaBand':            inner = <CtaBand ctx={ctx} section={section} />; break
   }
 
   return (

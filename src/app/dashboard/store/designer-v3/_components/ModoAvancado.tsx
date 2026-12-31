@@ -67,6 +67,7 @@ const SECTION_LABELS: Partial<Record<SectionType, string>> = {
   leadForm:            'Formulário de captação (lead)',
   roomVisualizer:      'Ambientador IA (Veja no seu espaço)',
   videoHero: 'Topo com vídeos', colorShowcase: 'Escolha de cor', mediaCards: 'Banners e cartões', videoRail: 'Carrossel de Reels',
+  heroSlides: 'Banner em slides', materialRail: 'Linhas em círculos', usageTabs: 'O que vai imprimir', ctaBand: 'Faixa com botão',
 }
 
 // Types que so fazem sentido em paginas especificas — escondidos do add manual na home.
@@ -398,6 +399,14 @@ function createDefaultSection(type: SectionType): Section {
       return { ...base, type, settings: { layout: 'mosaico', items: [] } }
     case 'videoRail':
       return { ...base, type, settings: { title: 'Nossos Reels', items: [] } }
+    case 'heroSlides':
+      return { ...base, type, settings: { slides: [{ title: 'Sua frase aqui', ctaLabel: 'Ver produtos', ctaHref: '/produtos' }] } }
+    case 'materialRail':
+      return { ...base, type, settings: { title: 'Nossos materiais' } }
+    case 'usageTabs':
+      return { ...base, type, settings: { title: 'O que você vai imprimir?', tabs: [] } }
+    case 'ctaBand':
+      return { ...base, type, settings: { title: 'Sua chamada aqui', ctaLabel: 'Ver produtos', ctaHref: '/produtos' } }
     case 'roomVisualizer':
       return { ...base, type, settings: {
         title: 'Veja no seu ambiente',

@@ -5,6 +5,7 @@ import type { MediaCardsSection } from '@/lib/storefront/v3/types'
 import type { RenderCtx } from '../../RenderCtx'
 import { LoopVideo } from './LoopVideo'
 import { externo, linkDaLoja } from './links'
+import { CartoesLoja } from './CartoesLoja'
 
 const LARGURA = ['md:col-span-7', 'md:col-span-5', 'md:col-span-5', 'md:col-span-7']
 
@@ -12,7 +13,7 @@ export function TituloSecao({ title, subtitle }: { title?: string; subtitle?: st
   if (!title && !subtitle) return null
   return (
     <div className="mb-8">
-      {title && <h2 style={{ fontFamily: 'var(--f-heading)', fontWeight: 500, fontSize: 'clamp(1.9rem, 1.3rem + 2.2vw, 3.1rem)', lineHeight: 1.08, letterSpacing: '-0.02em', margin: 0, textWrap: 'balance' }}>{title}</h2>}
+      {title && <h2 style={{ fontFamily: 'var(--f-heading)', fontWeight: 600, fontSize: 'clamp(1.5rem, 1.2rem + 1.2vw, 2.2rem)', lineHeight: 1.12, letterSpacing: '-0.02em', margin: 0, textWrap: 'balance' }}>{title}</h2>}
       {subtitle && <p style={{ marginTop: 14, maxWidth: '58ch', lineHeight: 1.55, color: 'var(--c-text-muted)' }}>{subtitle}</p>}
     </div>
   )
@@ -20,6 +21,7 @@ export function TituloSecao({ title, subtitle }: { title?: string; subtitle?: st
 
 export function MediaCards({ ctx, section }: { ctx: RenderCtx; section: MediaCardsSection }) {
   const { title, subtitle, layout, items } = section.settings
+  if (layout !== 'mosaico' && layout !== 'linha' && layout !== 'passos') return <CartoesLoja ctx={ctx} section={section} />
   const Lista = layout === 'passos' ? 'ol' : 'ul'
   return (
     <div className="container mx-auto px-4">

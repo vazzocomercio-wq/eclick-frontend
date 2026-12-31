@@ -13,6 +13,7 @@
  * Galeria interativa com troca client-side fica pra refinement.
  */
 
+import { Carretel, corDoProduto } from './vitrine/cores'
 import type { ProductDetailLayoutSection } from '@/lib/storefront/v3/types'
 import type { RenderCtx } from '../RenderCtx'
 import { PriceDisplay } from '../PriceDisplay'
@@ -43,6 +44,7 @@ export function ProductDetailLayoutSectionView({ ctx, section }: { ctx: RenderCt
     ? (imagesJson as unknown[]).map(x => typeof x === 'string' ? x : (typeof x === 'object' && x && 'url' in x ? (x as { url: string }).url : null)).filter((u): u is string => typeof u === 'string')
     : []
   const photos: string[] = Array.from(new Set([...photoUrls, ...extraUrls].filter(u => u && u.startsWith('http'))))
+  const cor = photos.length ? null : corDoProduto(product)
   // Texto da descrição completa (resolvido fora do JSX pra contornar
   // inferência esquisita do TS quando concatenamos opcionais no JSX).
   const longDescText: string = String(
@@ -76,7 +78,12 @@ export function ProductDetailLayoutSectionView({ ctx, section }: { ctx: RenderCt
       <div className={`flex flex-col gap-6 md:gap-12 ${reverseClass}`}>
         {/* Galeria interativa (todas as fotos, thumbs clicaveis) */}
         <div className="md:flex-1">
-          <ProductGalleryClient photos={photos} alt={product.name} />
+          {cor ? (
+            <div style={{ background: 'var(--c-surface)', borderRadius: 'var(--r)', padding: 'clamp(20px, 5vw, 56px)' }}>
+              <Carretel cor={cor} />
+              <p style={{ margin: '20px 0 0', textAlign: 'center', fontSize: 13, color: 'var(--c-text-muted)' }}>Desenho ilustrativo. A cor pode variar de uma tela para outra.</p>
+            </div>
+          ) : <ProductGalleryClient photos={photos} alt={product.name} />}
         </div>
 
         {/* Detalhes */}

@@ -3,11 +3,11 @@
 /** Campos do editor para as seções com vídeo: topo, escolha de cor, banners e Reels. */
 
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react'
-import type { ColorShowcaseSection, MediaCardsSection, VideoHeroSection, VideoRailSection } from '@/lib/storefront/v3/types'
+import type { ColorShowcaseSection, CtaBandSection, HeroSlidesSection, MaterialRailSection, UsageTabsSection, MediaCardsSection, VideoHeroSection, VideoRailSection } from '@/lib/storefront/v3/types'
 import { ImageUploadField } from '@/components/storefront/ImageUploadField'
 import { Field, Input, Select, Textarea } from './primitives'
 
-type Secao = VideoHeroSection | ColorShowcaseSection | MediaCardsSection | VideoRailSection
+type Secao = VideoHeroSection | ColorShowcaseSection | MediaCardsSection | VideoRailSection | HeroSlidesSection | MaterialRailSection | UsageTabsSection | CtaBandSection
 type Item = Record<string, string | undefined>
 interface Campo { k: string; label: string; hint?: string; tipo?: 'texto' | 'imagem' }
 
@@ -90,11 +90,29 @@ export function VitrineEditor({ section, onChange }: { section: Secao; onChange:
         <Campos valor={v} onChange={onChange} campos={[{ k: 'title', label: 'Título' }, { k: 'subtitle', label: 'Texto de apoio', tipo: 'texto' }]} />
         <Field label="Formato">
           <Select value={section.settings.layout} onChange={layout => onChange({ layout })}
-            options={[['mosaico', 'Banners grandes'], ['linha', 'Cartões em linha'], ['passos', 'Passos numerados']]} />
+            options={[['mosaico', 'Banners grandes'], ['linha', 'Cartões em linha'], ['passos', 'Passos numerados'], ['grade', 'Um grande e três menores'], ['topo', 'Cartões com texto em cima'], ['campos', 'Grade de usos'], ['apoio', 'Cartões coloridos'], ['dados', 'Ícones com fatos'], ['cartoes', 'Passos em cartões']]} />
         </Field>
         <Lista nome="Cartão" novo={{ title: '' }} itens={section.settings.items as Item[]} onChange={items => onChange({ items })}
-          campos={[{ k: 'title', label: 'Título' }, { k: 'text', label: 'Texto', tipo: 'texto' }, { k: 'imageUrl', label: 'Imagem ou capa', tipo: 'imagem' }, { k: 'videoUrl', label: 'Vídeo', hint: VIDEO }, { k: 'href', label: 'Link', hint: LINK }]} />
+          campos={[{ k: 'title', label: 'Título' }, { k: 'text', label: 'Texto', tipo: 'texto' }, { k: 'imageUrl', label: 'Imagem ou capa', tipo: 'imagem' }, { k: 'videoUrl', label: 'Vídeo', hint: VIDEO }, { k: 'href', label: 'Link', hint: LINK }, { k: 'ctaLabel', label: 'Botão' }, { k: 'icon', label: 'Ícone', hint: 'peso, fio, medida, vacuo, atendimento, guia, video, calculadora, pedido' }]} />
       </>
+    )
+    case 'heroSlides': return (
+      <Lista nome="Slide" max={6} novo={{ title: '' }} itens={section.settings.slides as unknown as Item[]} onChange={slides => onChange({ slides })}
+        campos={[{ k: 'title', label: 'Frase' }, { k: 'text', label: 'Texto', tipo: 'texto' }, { k: 'ctaLabel', label: 'Botão principal' }, { k: 'ctaHref', label: 'Link do botão', hint: LINK },
+          { k: 'cta2Label', label: 'Segundo botão' }, { k: 'cta2Href', label: 'Link do segundo botão', hint: LINK }, { k: 'videoUrl', label: 'Vídeo', hint: VIDEO }, { k: 'posterUrl', label: 'Imagem ou capa', tipo: 'imagem' }]} />
+    )
+    case 'materialRail': return (
+      <Campos valor={v} onChange={onChange} campos={[{ k: 'title', label: 'Título' }, { k: 'linkLabel', label: 'Texto do link' }, { k: 'linkHref', label: 'Link', hint: LINK }]} />
+    )
+    case 'usageTabs': return (
+      <>
+        <Campos valor={v} onChange={onChange} campos={[{ k: 'title', label: 'Título' }]} />
+        <Lista nome="Uso" max={8} novo={{ label: '', line: '', heading: '' }} itens={section.settings.tabs as unknown as Item[]} onChange={tabs => onChange({ tabs })}
+          campos={[{ k: 'label', label: 'Nome da aba' }, { k: 'line', label: 'Linha indicada', hint: 'Igual ao catálogo. Ex.: PLA Silk' }, { k: 'heading', label: 'Título' }, { k: 'text', label: 'Texto', tipo: 'texto' }, { k: 'ctaLabel', label: 'Botão' }, { k: 'ctaHref', label: 'Link do botão', hint: LINK }]} />
+      </>
+    )
+    case 'ctaBand': return (
+      <Campos valor={v} onChange={onChange} campos={[{ k: 'title', label: 'Chamada' }, { k: 'text', label: 'Texto', tipo: 'texto' }, { k: 'ctaLabel', label: 'Botão' }, { k: 'ctaHref', label: 'Link do botão', hint: LINK }]} />
     )
     case 'videoRail': {
       const f = section.settings.featured
